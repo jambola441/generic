@@ -1,0 +1,714 @@
+{
+ "sets": {
+  "red_brick": {
+   "tile_m": {
+    "u": 1.2192,
+    "v": 1.2192
+   },
+   "texel_mm": {
+    "u": 2.38,
+    "v": 2.38
+   },
+   "files": {
+    "base": {
+     "file": "red_brick/red_brick_base.png",
+     "sha256": "172c89cf3048aa92243c934ea704dacde462cdac4660c71b4011ec46d17a6f51",
+     "bytes": 135524,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "sRGB"
+    },
+    "normal": {
+     "file": "red_brick/red_brick_normal.png",
+     "sha256": "79b8de6fed7d1539d38ed824398d4f5e981a20f8a2dc9de6ae8fc7378368149e",
+     "bytes": 335052,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (tangent space, OpenGL +Y)"
+    },
+    "ao": {
+     "file": "red_brick/red_brick_ao.png",
+     "sha256": "b342f2e77b7837a6199363ff9525439672134b040de0933e909a9bcb668b330f",
+     "bytes": 47042,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear"
+    },
+    "mr": {
+     "file": "red_brick/red_brick_mr.png",
+     "sha256": "90ceb2ce083fbbfb7d6529f0bce05b263503976389fd17843eab8a6a51945f11",
+     "bytes": 138081,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (R=AO, G=roughness, B=metal)"
+    }
+   },
+   "palette_srgb": {
+    "brick_tones": [
+     "#843f30",
+     "#8f4632",
+     "#7b3b2d",
+     "#965036",
+     "#713528"
+    ],
+    "brick_weights": [
+     0.32,
+     0.27,
+     0.2,
+     0.15,
+     0.06
+    ],
+    "header_factor": 0.93,
+    "mortar": "#a8a196"
+   },
+   "roughness_metal": {
+    "brick": {
+     "roughness": 0.86,
+     "metal": 0
+    },
+    "mortar": {
+     "roughness": 0.94,
+     "metal": 0
+    }
+   },
+   "module": {
+    "bond": "American common bond (header course every 6th)",
+    "brick_nominal_m": [
+     0.2032,
+     0.06773333333333333
+    ],
+    "header_nominal_m": 0.1016,
+    "joint_m": 0.0095,
+    "joint_recess_m": 0.006,
+    "bricks_per_tile": [
+     6,
+     18
+    ]
+   },
+   "seam_check_base": {
+    "u_seam": 0.0012,
+    "u_interior_max": 0.1317,
+    "v_seam": 0.0028,
+    "v_interior_max": 0.2968,
+    "ok": true
+   },
+   "seam_check_normal": {
+    "u_seam": 0.0065,
+    "u_interior_max": 0.1125,
+    "v_seam": 0.0089,
+    "v_interior_max": 0.2402,
+    "ok": true
+   },
+   "status": "approved (owner, 2026-11-29)"
+  },
+  "buff_brick": {
+   "tile_m": {
+    "u": 1.2192,
+    "v": 1.2192
+   },
+   "texel_mm": {
+    "u": 2.38,
+    "v": 2.38
+   },
+   "files": {
+    "base": {
+     "file": "buff_brick/buff_brick_base.png",
+     "sha256": "7819d37638149c9dbe9d67414623f542a7ca70d156c74bdd431d6f1a8a69288d",
+     "bytes": 204957,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "sRGB"
+    },
+    "normal": {
+     "file": "buff_brick/buff_brick_normal.png",
+     "sha256": "3bbf070909080f76b601e6cf99720096ed1f80e2ba49c107d2395997d2158025",
+     "bytes": 334226,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (tangent space, OpenGL +Y)"
+    },
+    "ao": {
+     "file": "buff_brick/buff_brick_ao.png",
+     "sha256": "e584579291e97fbff2d23b76ce23797fb713e2ba430b35cb6cf0f6821f1a8381",
+     "bytes": 50522,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear"
+    },
+    "mr": {
+     "file": "buff_brick/buff_brick_mr.png",
+     "sha256": "015ae44b7e20b100e370ba5784f4b70dddcc8a8fbeda3c25fa8323d209d96c2e",
+     "bytes": 144266,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (R=AO, G=roughness, B=metal)"
+    }
+   },
+   "palette_srgb": {
+    "brick_tones": [
+     "#c8a678",
+     "#bd9a6b",
+     "#d0b084",
+     "#b38f62",
+     "#c5a070"
+    ],
+    "brick_weights": [
+     0.3,
+     0.22,
+     0.18,
+     0.15,
+     0.15
+    ],
+    "ironspot": "#5a4532",
+    "mortar": "#c2b9a8"
+   },
+   "roughness_metal": {
+    "brick": {
+     "roughness": 0.86,
+     "metal": 0
+    },
+    "mortar": {
+     "roughness": 0.94,
+     "metal": 0
+    }
+   },
+   "module": {
+    "bond": "running bond",
+    "brick_nominal_m": [
+     0.2032,
+     0.06773333333333333
+    ],
+    "header_nominal_m": null,
+    "joint_m": 0.0095,
+    "joint_recess_m": 0.0045,
+    "bricks_per_tile": [
+     6,
+     18
+    ]
+   },
+   "seam_check_base": {
+    "u_seam": 0.0038,
+    "u_interior_max": 0.0571,
+    "v_seam": 0.003,
+    "v_interior_max": 0.1258,
+    "ok": true
+   },
+   "seam_check_normal": {
+    "u_seam": 0.0077,
+    "u_interior_max": 0.1017,
+    "v_seam": 0.009,
+    "v_interior_max": 0.2174,
+    "ok": true
+   },
+   "status": "approved (owner, 2026-11-29)"
+  },
+  "limestone": {
+   "tile_m": {
+    "u": 2.4384,
+    "v": 2.4384
+   },
+   "texel_mm": {
+    "u": 4.76,
+    "v": 4.76
+   },
+   "files": {
+    "base": {
+     "file": "limestone/limestone_base.png",
+     "sha256": "0ca55bdb1049c5c219a54a6124281f2b8a7894c0aa5f1627718432fb06cc2e17",
+     "bytes": 136756,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "sRGB"
+    },
+    "normal": {
+     "file": "limestone/limestone_normal.png",
+     "sha256": "0965ca0ede5e6fef37a5b4bbeceadf2b547279943dc68fcd938a57699ed7bc46",
+     "bytes": 121253,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (tangent space, OpenGL +Y)"
+    },
+    "ao": {
+     "file": "limestone/limestone_ao.png",
+     "sha256": "306c89d5e8aac6ad7cec65b43295457e7eb1a543e16228a006aa82da4d5faaec",
+     "bytes": 37409,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear"
+    },
+    "mr": {
+     "file": "limestone/limestone_mr.png",
+     "sha256": "40c847137edb4553422b85a1c24518cf71d5c45ae4cbe33ce3e3e441a476312f",
+     "bytes": 111401,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (R=AO, G=roughness, B=metal)"
+    }
+   },
+   "palette_srgb": {
+    "stone_tones": [
+     "#cdc3ae",
+     "#c9bfa9",
+     "#d1c7b3",
+     "#c6bba6"
+    ],
+    "joint": "#b8ae9c",
+    "fleck": "#a89d88"
+   },
+   "roughness_metal": {
+    "stone": {
+     "roughness": 0.8,
+     "metal": 0
+    },
+    "stone_joint": {
+     "roughness": 0.9,
+     "metal": 0
+    }
+   },
+   "module": {
+    "bond": "coursed ashlar",
+    "course_height_m": 0.6096,
+    "block_lengths_m": [
+     0.6096,
+     0.9144,
+     1.2192,
+     1.524
+    ],
+    "joint_m": 0.008,
+    "joint_recess_m": 0.003,
+    "courses_per_tile": 4
+   },
+   "seam_check_base": {
+    "u_seam": 0.0017,
+    "u_interior_max": 0.036,
+    "v_seam": 0.0026,
+    "v_interior_max": 0.0896,
+    "ok": true
+   },
+   "seam_check_normal": {
+    "u_seam": 0.0238,
+    "u_interior_max": 0.0382,
+    "v_seam": 0.0829,
+    "v_interior_max": 0.0841,
+    "ok": true
+   },
+   "status": "approved (owner, 2026-11-29)"
+  },
+  "concrete_panel": {
+   "tile_m": {
+    "u": 3.0,
+    "v": 3.0
+   },
+   "texel_mm": {
+    "u": 5.86,
+    "v": 5.86
+   },
+   "files": {
+    "base": {
+     "file": "concrete_panel/concrete_panel_base.png",
+     "sha256": "69fa1f4cd567173fc6b087c743c1bcf1570b1d75f9d3650b2e71d773affa0880",
+     "bytes": 190985,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "sRGB"
+    },
+    "normal": {
+     "file": "concrete_panel/concrete_panel_normal.png",
+     "sha256": "8f2613efc47727f096f4742f1603eaaf0ae28d9c24390eaf8b8f313e62fe738c",
+     "bytes": 114292,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (tangent space, OpenGL +Y)"
+    },
+    "ao": {
+     "file": "concrete_panel/concrete_panel_ao.png",
+     "sha256": "c8488ab8abca5bc72991bbf94f018ed44c8f45074ee186392c9ff5b45cdb7957",
+     "bytes": 14075,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear"
+    },
+    "mr": {
+     "file": "concrete_panel/concrete_panel_mr.png",
+     "sha256": "c60bc0c17c963ff85a488755793e66317cd7cf95f32959e5bb34117cd7d934de",
+     "bytes": 176902,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (R=AO, G=roughness, B=metal)"
+    }
+   },
+   "palette_srgb": {
+    "panel": "#aaa69e",
+    "aggregate_dark": "#8f8b84",
+    "aggregate_light": "#c4c0b8",
+    "sealant": "#4e4d4a"
+   },
+   "roughness_metal": {
+    "concrete": {
+     "roughness": 0.86,
+     "metal": 0
+    },
+    "sealant": {
+     "roughness": 0.55,
+     "metal": 0
+    }
+   },
+   "module": {
+    "panel_m": [
+     1.5,
+     3.0
+    ],
+    "joint_m": 0.02,
+    "chamfer_m": 0.012,
+    "joint_recess_m": 0.014,
+    "panels_per_tile": [
+     2,
+     1
+    ],
+    "note": "horizontal joint at the floor line (v = 0)"
+   },
+   "seam_check_base": {
+    "u_seam": 0.0,
+    "u_interior_max": 0.174,
+    "v_seam": 0.0,
+    "v_interior_max": 0.1709,
+    "ok": true
+   },
+   "seam_check_normal": {
+    "u_seam": 0.0,
+    "u_interior_max": 0.149,
+    "v_seam": 0.0,
+    "v_interior_max": 0.1463,
+    "ok": true
+   },
+   "status": "approved (owner, 2026-11-29)"
+  },
+  "curtain_wall": {
+   "tile_m": {
+    "u": 3.0,
+    "v": 4.0
+   },
+   "texel_mm": {
+    "u": 5.86,
+    "v": 7.81
+   },
+   "files": {
+    "base": {
+     "file": "curtain_wall/curtain_wall_base.png",
+     "sha256": "bb53b0bba1f56ab9e0b26f3a624f4219fbd561b8c658e90c684e3a8c2f170280",
+     "bytes": 16155,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "sRGB"
+    },
+    "normal": {
+     "file": "curtain_wall/curtain_wall_normal.png",
+     "sha256": "5a5aa9e466a274240bf06446382083abd65bb9a4541c499eb176bdd39e43ae89",
+     "bytes": 5052,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (tangent space, OpenGL +Y)"
+    },
+    "ao": {
+     "file": "curtain_wall/curtain_wall_ao.png",
+     "sha256": "304cbc1fea0361234790966ecd6d470661ca5b8f0f22646f63ab3196cc334275",
+     "bytes": 11193,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear"
+    },
+    "mr": {
+     "file": "curtain_wall/curtain_wall_mr.png",
+     "sha256": "d6739dbc14d43f55345d51b10999a9ef18e547b9976737430c5f97bf872032ce",
+     "bytes": 15497,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (R=AO, G=roughness, B=metal)"
+    },
+    "glass": {
+     "file": "curtain_wall/curtain_wall_glass.png",
+     "sha256": "76e655d38e5c241e2a795f0c71972d330adf423f19ee195dcf3115b859e4e2f3",
+     "bytes": 1097,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear mask (1 = vision glass)"
+    }
+   },
+   "palette_srgb": {
+    "vision_glass": "#4f6170",
+    "spandrel_glass": "#3a4652",
+    "mullion": "#9ba0a5"
+   },
+   "roughness_metal": {
+    "glass": {
+     "roughness": 0.04,
+     "metal": 0.55
+    },
+    "spandrel": {
+     "roughness": 0.1,
+     "metal": 0.6
+    },
+    "mullion": {
+     "roughness": 0.35,
+     "metal": 1
+    }
+   },
+   "module": {
+    "module_m": [
+     1.5,
+     4.0
+    ],
+    "mullion_face_m": 0.065,
+    "stack_transom_m": 0.1,
+    "spandrel_m": [
+     0,
+     1.1
+    ],
+    "vision_m": [
+     1.1,
+     4.0
+    ],
+    "modules_per_tile": [
+     2,
+     1
+    ],
+    "note": "glass panes tilt up to 0.7 deg each so reflections vary pane to pane"
+   },
+   "seam_check_base": {
+    "u_seam": 0.0005,
+    "u_interior_max": 0.1336,
+    "v_seam": 0.001,
+    "v_interior_max": 0.2399,
+    "ok": true
+   },
+   "seam_check_normal": {
+    "u_seam": 0.0,
+    "u_interior_max": 0.2835,
+    "v_seam": 0.0,
+    "v_interior_max": 0.2555,
+    "ok": true
+   },
+   "status": "approved (owner, 2026-11-29)"
+  },
+  "storefront": {
+   "tile_m": {
+    "u": 6.0,
+    "v": 4.5
+   },
+   "texel_mm": {
+    "u": 11.72,
+    "v": 8.79
+   },
+   "files": {
+    "base": {
+     "file": "storefront/storefront_base.png",
+     "sha256": "79f951096a40f88ced661c1bbd77c4f3afceac108c29525eb350142df884ac45",
+     "bytes": 19329,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "sRGB"
+    },
+    "normal": {
+     "file": "storefront/storefront_normal.png",
+     "sha256": "612e838bf6fdedeea2ecb1d9f09473ae6ff3eb0eb782f42fafa4e4f25fb40c4f",
+     "bytes": 4437,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (tangent space, OpenGL +Y)"
+    },
+    "ao": {
+     "file": "storefront/storefront_ao.png",
+     "sha256": "5239ef6da4464037d393b59fb0b79e7757917999b6db19e730b392896ac3d996",
+     "bytes": 14737,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear"
+    },
+    "mr": {
+     "file": "storefront/storefront_mr.png",
+     "sha256": "ac5604425a2908859d9751e9ab429000cc460bfe070d2c7a4dfc8d8163b091b1",
+     "bytes": 21698,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear (R=AO, G=roughness, B=metal)"
+    },
+    "glass": {
+     "file": "storefront/storefront_glass.png",
+     "sha256": "40739b69ab3f36c932f02c0892c670d614e9848b83ec3e67ae3e6132f2adee2d",
+     "bytes": 1137,
+     "px": [
+      512,
+      512
+     ],
+     "colorspace": "linear mask (1 = vision glass)"
+    }
+   },
+   "palette_srgb": {
+    "glass": "#3b474e",
+    "frame": "#3b3229",
+    "bulkhead_granite": "#3d3a37",
+    "granite_fleck": "#6a6560",
+    "fascia": "#2e383e",
+    "steel": "#9ba0a5"
+   },
+   "roughness_metal": {
+    "storefront_glass": {
+     "roughness": 0.04,
+     "metal": 0.25
+    },
+    "frame": {
+     "roughness": 0.38,
+     "metal": 1
+    },
+    "granite": {
+     "roughness": 0.28,
+     "metal": 0
+    },
+    "fascia": {
+     "roughness": 0.5,
+     "metal": 0
+    },
+    "steel": {
+     "roughness": 0.3,
+     "metal": 1
+    }
+   },
+   "module": {
+    "bay_m": [
+     6.0,
+     4.5
+    ],
+    "bulkhead_m": [
+     0.05,
+     0.45
+    ],
+    "display_glass_m": [
+     0.55,
+     3.0
+    ],
+    "door_m": {
+     "u": [
+      4.5,
+      5.5
+     ],
+     "v": [
+      0.05,
+      2.45
+     ]
+    },
+    "transom_m": [
+     3.1,
+     3.7
+    ],
+    "sign_band_m": [
+     3.8,
+     4.45
+    ],
+    "frame_face_m": 0.1,
+    "note": "one storey; the v seam runs through the base shoe / cap strip so it also tiles vertically"
+   },
+   "seam_check_base": {
+    "u_seam": 0.0,
+    "u_interior_max": 0.0468,
+    "v_seam": 0.0,
+    "v_interior_max": 0.0728,
+    "ok": true
+   },
+   "seam_check_normal": {
+    "u_seam": 0.0237,
+    "u_interior_max": 0.1744,
+    "v_seam": 0.0,
+    "v_interior_max": 0.3042,
+    "ok": true
+   },
+   "status": "approved (owner, 2026-11-29)"
+  }
+ },
+ "what": "Five Boroughs facade material sets, Style Guide step 3 (L5)",
+ "generator": "src/gen_facades.py (headless Blender 5.3, numpy; procedural only, no photos or downloaded textures)",
+ "conventions": {
+  "uv": "u = image x left to right, v = image y bottom to top; tile_m gives the real-world size of one 0..1 UV repeat",
+  "normal": "tangent space, OpenGL (+Y up), as glTF expects",
+  "mr": "glTF metallicRoughness packing: G = roughness, B = metal; R carries AO so the file also works as ORM",
+  "weathering": "none baked in; grime is the citywide shader layer",
+  "glass": "glass texels mix dielectric and metal (metal 0.25-0.6 on a tinted base) so coated glass reflects the sky env map at a believable strength without KHR_materials_specular; the glass mask marks vision glass for rooms behind it"
+ },
+ "palette_note": "The Style Guide (Materials and detail, L5) names the six sets but gives no facade colour values; these sRGB values are this kit's proposal; approved by the owner on 2026-11-29 (\"Approve all six\").",
+ "sheet": {
+  "file": "facade_sets_sheet.jpg",
+  "sha256": "39723ca7441e59924840cec2ef5cfa4f332067fb403f64bdf239e2de990e9a4d",
+  "rows": [
+   "golden hour B1 + street fill (S face grazing WSW sun, E face in shade)",
+   "overcast D3 | blue hour F1",
+   "close-up, golden, 3 m from the wall",
+   "maps: base 2x2, normal, mr"
+  ],
+  "preview_caveats": "Cycles + ACES 1.3 with Style Guide sun/sky/haze values; AO multiplied into base colour for the preview; page (Three.js r128) needs re-tuning by eye"
+ },
+ "regenerate": [
+  "cd src",
+  "/opt/homebrew/bin/blender --background --factory-startup -noaudio --python gen_facades.py",
+  "/opt/homebrew/bin/blender --background --factory-startup -noaudio --python render_sheet.py",
+  "/opt/homebrew/bin/blender --background --factory-startup -noaudio --python compose_sheet.py",
+  "sips -s format jpeg -s formatOptions 85 ../facade_sets_sheet.png --out ../facade_sets_sheet.jpg && rm ../facade_sets_sheet.png"
+ ],
+ "date": "2026-11-29",
+ "approval": {
+  "status": "approved",
+  "by": "owner",
+  "date": "2026-11-29",
+  "words": "Approve all six",
+  "via": "facade_sets_sheet.jpg, reviewed in the Blender-track session (local_2c25e87f)",
+  "covers": "all six sets including the proposed palette"
+ }
+}
