@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f3a2b">
+<title>Working Dog Co. · private preview</title>
+<link rel="icon" type="image/svg+xml" href="/working-dog-co/website/favicon.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="/working-dog-co/website/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/working-dog-co/website/apple-touch-icon.png">
+<link rel="preload" as="font" type="font/woff2" href="/working-dog-co/website/assets/eb-garamond-latin-wght-normal-CRpggXlh.woff2" crossorigin>
+<style id="gate-style">
+@font-face{font-family:"EB Garamond Variable";font-style:normal;font-display:swap;font-weight:400 800;src:url(/working-dog-co/website/assets/eb-garamond-latin-wght-normal-CRpggXlh.woff2) format("woff2")}
+@font-face{font-family:"Jost Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(/working-dog-co/website/assets/jost-latin-wght-normal-ObQm3Zd1.woff2) format("woff2")}
+body.locked{margin:0;min-height:100vh;background:#f8f4eb;color:#1a1d19;font:15px/1.55 "Jost Variable",Futura,system-ui,sans-serif;display:grid;place-items:center;padding:24px;box-sizing:border-box}
+body.locked::before{content:"";position:fixed;inset:0 0 auto 0;height:6px;background:linear-gradient(#1f3a2b 0 40%,#cfb07a 40% 60%,#8b5530 60% 100%)}
+#gate{width:min(100%,420px)}
+#gate *{box-sizing:border-box}
+#gate form{background:#fff;border:1px solid #ddd3c0;border-radius:2px;padding:34px 30px 28px;display:grid;gap:16px;box-shadow:0 30px 60px -40px rgba(27,31,26,.45)}
+#gate .mark{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;margin-bottom:4px}
+#gate h1{margin:0;font:600 26px/1 "EB Garamond Variable",Garamond,Georgia,serif;letter-spacing:.08em;text-transform:uppercase}
+#gate .sub{margin:2px 0 0;font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#7a4724}
+#gate .rule{height:7px;border-top:1px solid #a8834a;border-bottom:1px solid #a8834a;margin:2px 0 4px}
+#gate p{margin:0;color:#5d6157;font-size:14px;text-align:center}
+#gate label.f{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#3a2518;margin-bottom:6px}
+#gate input[type=password]{width:100%;font:inherit;font-size:16px;padding:12px 13px;border:1px solid #cfc4ae;border-radius:2px;background:#fff;color:#1a1d19}
+#gate input[type=password]:focus{outline:none;border-color:#1f3a2b;box-shadow:0 0 0 4px rgba(168,131,74,.28)}
+#gate .keep{display:flex;gap:9px;align-items:center;font-size:14px;color:#1a1d19;cursor:pointer}
+#gate .keep input{width:16px;height:16px;margin:0;accent-color:#1f3a2b}
+#gate button{font:500 12.5px "Jost Variable",Futura,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.16em;padding:15px;border:0;border-radius:2px;background:#1f3a2b;color:#f8f4eb;cursor:pointer}
+#gate button:hover{background:#1a1d19}
+#gate button[disabled]{opacity:.65;cursor:wait}
+#gate button:focus-visible,#gate .keep input:focus-visible{outline:3px solid #cfb07a;outline-offset:2px}
+#gate .err{color:#a3271b;font-size:13.5px;min-height:1.3em;text-align:center}
+#gate .foot{margin-top:16px;text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#5d6157}
+</style>
+</head>
+<body class="locked">
+<main id="gate">
+  <form id="gate-form" autocomplete="on">
+    <div class="mark"><svg viewBox="0 0 120 80" width="84" height="56" aria-hidden="true" fill="#1a1d19"><path d="M4.5 13.6C4.5 12.3 5.3 11.6 6.6 11.4L16 10.2C17.8 10 19 9 20.2 7.8C22.3 5.8 25.4 5 28.4 5.3C31.2 5.6 33.4 6.8 35.2 8.8C38 12 40.5 16.2 44 20.2C47 23.6 50.5 26 55 26.8L90 27.4C93 27.4 95.5 27.9 97.5 28.8L114.4 24.2C117 23.6 117.9 26.4 115.6 27.4L100.4 34.2C101.8 37 102 40.6 100.8 43.4C99.6 46 97 46.3 94.5 45.7L86 43C80 41.6 74 43 67 45.2C61 47 55 48 49.5 47.6C44 47.2 40.5 45.5 38.8 41.5C37.6 38.7 36.8 35 35.4 31C33.6 26 30.8 22 27 20.4C24 19.1 20 18.9 16 18.9L7 18.7C5.4 18.6 4.5 17.6 4.5 16.4Z"/><path d="M41 42L47.5 44L47 70C47 72 47.6 74 48.2 76L38.5 76C38.5 74.3 40 73.4 41.8 72.7C42 70 41.8 68 41.6 66Z"/><path d="M49.5 45.5L55.5 45.5L55 70C55 72 55.6 74 56.2 76L46.8 76C46.8 74.3 48.3 73.4 50 72.7C50.2 70 50 68 49.8 66Z"/><path d="M88.5 31.5C97 30 102 34.5 101.5 41C101 46.5 98.8 52.5 98 57.5L97.6 64L97.4 72C97.4 73.6 97.8 74.8 98.3 76L88.6 76C88.6 74.3 90.1 73.3 91.8 72.7L92.4 65C92 62.5 90.5 60 88 57C85 53.5 83.5 49 84 44C84.5 38 86 33 88.5 31.5Z"/><path d="M83 36.5C90.5 35.5 94.5 39.5 93.8 45.5C93.2 50.5 91.4 55 90.7 59L90.3 65L90 72C90 73.6 90.4 74.8 90.9 76L81.4 76C81.4 74.3 82.9 73.3 84.6 72.7L85.2 65C84.6 62.5 83 60 80.8 57.2C78.6 54.4 77.6 50.5 78 46C78.4 41.5 80.5 38 83 36.5Z"/><path d="M29.5 7.5C33.8 7.3 36.6 10.2 36.7 14.8C36.8 19 35.2 22.2 32.8 22.4C30.9 22.6 30.2 20.6 30 18C29.8 14.4 29.3 10.6 29.5 7.5Z"/></svg><div><h1>Working Dog Co.</h1><div class="sub">Brooklyn · Board &amp; Train</div></div></div>
+    <div class="rule" aria-hidden="true"></div>
+    <p>Private website preview. Enter the passphrase you were given.</p>
+    <input name="username" type="text" value="working-dog-co-website" autocomplete="username" readonly tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+    <div><label class="f" for="gate-pw">Passphrase</label><input id="gate-pw" name="password" type="password" autocomplete="current-password" autofocus required></div>
+    <label class="keep"><input id="gate-keep" type="checkbox" checked>Keep me signed in on this device</label>
+    <button id="gate-go" type="submit">Enter preview</button>
+    <div class="err" id="gate-err" role="alert" aria-live="polite"></div>
+  </form>
+  <div class="foot">104 Frost St · Williamsburg, Brooklyn</div>
+</main>
+<div id="root"></div>
+<script>
+(() => {
+const P = { salt: "18ENKIktYiw8r11D167r6w==", iv: "WnJUfPe6YJBe1B5X", iter: 600000, src: "/working-dog-co/website/assets/site.f0cb45ad09.bin" };
+const K = "wdc-site-key";
+const u8 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const $ = (id) => document.getElementById(id);
+let ct = null;
+const getCt = async () => ct || (ct = new Uint8Array(await (await fetch(P.src, { cache: "force-cache" })).arrayBuffer()));
+const forget = () => { try { localStorage.removeItem(K); sessionStorage.removeItem(K); } catch (_) {} };
+async function decrypt(key) {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: u8(P.iv) }, key, await getCt());
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function mount(app) {
+  const st = document.createElement("style"); st.textContent = app.css; document.head.appendChild(st);
+  $("gate").remove(); $("gate-style").remove(); document.body.className = "";
+  const url = URL.createObjectURL(new Blob([app.js], { type: "text/javascript" }));
+  await import(url);
+}
+async function keyFrom(pw) {
+  const b = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: u8(P.salt), iterations: P.iter, hash: "SHA-256" }, b, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+}
+let saved = null; try { saved = localStorage.getItem(K) || sessionStorage.getItem(K); } catch (_) {}
+if (saved) {
+  $("gate").style.visibility = "hidden";
+  (async () => {
+    try { const key = await crypto.subtle.importKey("raw", u8(saved), "AES-GCM", false, ["decrypt"]); await mount(await decrypt(key)); }
+    catch (_) { forget(); $("gate").style.visibility = ""; }
+  })();
+} else { getCt().catch(() => {}); }
+$("gate-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("gate-go"), err = $("gate-err"), pw = $("gate-pw").value;
+  btn.disabled = true; btn.textContent = "Unlocking…"; err.textContent = "";
+  try {
+    const key = await keyFrom(pw);
+    const app = await decrypt(key); // verify before storing anything
+    const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key));
+    const k64 = btoa(String.fromCharCode(...raw));
+    try { sessionStorage.setItem(K, k64); if ($("gate-keep").checked) localStorage.setItem(K, k64); } catch (_) {}
+    try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: "working-dog-co-website", name: "Working Dog Co. website preview", password: pw })); } catch (_) {}
+    await mount(app);
+  } catch (_) {
+    err.textContent = "That passphrase didn’t work. Please try again.";
+    btn.disabled = false; btn.textContent = "Enter preview"; $("gate-pw").select();
+  }
+});
+})();
+</script>
+</body>
+</html>
