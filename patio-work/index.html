@@ -26,6 +26,7 @@
       --body: 'Source Sans 3', system-ui, -apple-system, sans-serif;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
@@ -491,12 +492,21 @@
 
   <script>
     const ITERATIONS = 150000;
+    const SALT_B64 = "6w5+3jleQi+r30cb1WNQzg==";
     const ASSET_MAP = {"feeney_hero":{"file":"enc/feeney_hero.jpg.enc","mime":"image/jpeg"},"feeney_eyelevel":{"file":"enc/feeney_eyelevel.jpg.enc","mime":"image/jpeg"},"feeney_detail":{"file":"enc/feeney_detail.jpg.enc","mime":"image/jpeg"},"viewrail_hero":{"file":"enc/viewrail_hero.jpg.enc","mime":"image/jpeg"},"viewrail_eyelevel":{"file":"enc/viewrail_eyelevel.jpg.enc","mime":"image/jpeg"},"viewrail_detail":{"file":"enc/viewrail_detail.jpg.enc","mime":"image/jpeg"},"blueprint":{"file":"enc/blueprint.png.enc","mime":"image/png"},"glb_feeney":{"file":"enc/feeney_modern.glb.enc","mime":"model/gltf-binary"},"glb_clean":{"file":"enc/patio_clean.glb.enc","mime":"model/gltf-binary"},"glb_viewrail":{"file":"enc/viewrail_express.glb.enc","mime":"model/gltf-binary"},"stl_clean":{"file":"enc/patio_clean.stl.enc","mime":"model/stl"}};
 
     const blobCache = {};
-    let activePassword = null;
+    let activeKey = null;
 
-    async function deriveKey(password, salt) {
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function deriveKeyOnce(password) {
+      const salt = b64ToBytes(SALT_B64);
       const enc = new TextEncoder();
       const km = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
       return crypto.subtle.deriveKey(
@@ -508,14 +518,14 @@
       );
     }
 
-    async function fetchAndDecrypt(url, password) {
+    async function fetchAndDecrypt(relPath, key) {
+      const base = location.pathname.endsWith("/") ? location.href : location.href + "/";
+      const url = new URL(relPath, base).toString();
       const res = await fetch(url, { cache: "no-cache" });
-      if (!res.ok) throw new Error("Failed to fetch " + url);
+      if (!res.ok) throw new Error("HTTP " + res.status + " fetching " + relPath);
       const buf = new Uint8Array(await res.arrayBuffer());
-      const salt = buf.slice(0, 16);
-      const iv = buf.slice(16, 28);
-      const cipher = buf.slice(28);
-      const key = await deriveKey(password, salt);
+      const iv = buf.slice(0, 12);
+      const cipher = buf.slice(12);
       const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
       return new Uint8Array(plain);
     }
@@ -523,7 +533,7 @@
     async function getAssetBlobUrl(assetKey) {
       if (blobCache[assetKey]) return blobCache[assetKey];
       const meta = ASSET_MAP[assetKey];
-      const bytes = await fetchAndDecrypt(meta.file, activePassword);
+      const bytes = await fetchAndDecrypt(meta.file, activeKey);
       const url = URL.createObjectURL(new Blob([bytes], { type: meta.mime }));
       blobCache[assetKey] = url;
       return url;
@@ -661,20 +671,25 @@
     async function unlock(pw) {
       const btn = document.getElementById("pw-btn");
       const err = document.getElementById("pw-err");
+      const gate = document.getElementById("gate");
       btn.disabled = true;
       btn.textContent = "Decrypting…";
       err.textContent = "";
       try {
-        const htmlBytes = await fetchAndDecrypt("enc/app.html.enc", pw);
+        const key = await deriveKeyOnce(pw);
+        const htmlBytes = await fetchAndDecrypt("enc/app.html.enc", key);
         const html = new TextDecoder().decode(htmlBytes);
-        activePassword = pw;
+        activeKey = key;
         sessionStorage.setItem("patio_work_pw", pw);
-        document.getElementById("gate").hidden = true;
+        gate.hidden = true;
+        gate.style.display = "none";
         const root = document.getElementById("app-root");
         root.innerHTML = html;
         root.hidden = false;
+        root.style.display = "block";
         initAppInteractions();
       } catch (e) {
+        console.error("Unlock error:", e);
         err.textContent = "Incorrect password. Please try again.";
         btn.disabled = false;
         btn.textContent = "Unlock Package";
