@@ -492,8 +492,8 @@
 
   <script>
     const ITERATIONS = 150000;
-    const SALT_B64 = "6w5+3jleQi+r30cb1WNQzg==";
-    const ASSET_MAP = {"feeney_hero":{"file":"enc/feeney_hero.jpg.enc","mime":"image/jpeg"},"feeney_eyelevel":{"file":"enc/feeney_eyelevel.jpg.enc","mime":"image/jpeg"},"feeney_detail":{"file":"enc/feeney_detail.jpg.enc","mime":"image/jpeg"},"viewrail_hero":{"file":"enc/viewrail_hero.jpg.enc","mime":"image/jpeg"},"viewrail_eyelevel":{"file":"enc/viewrail_eyelevel.jpg.enc","mime":"image/jpeg"},"viewrail_detail":{"file":"enc/viewrail_detail.jpg.enc","mime":"image/jpeg"},"blueprint":{"file":"enc/blueprint.png.enc","mime":"image/png"},"glb_feeney":{"file":"enc/feeney_modern.glb.enc","mime":"model/gltf-binary"},"glb_clean":{"file":"enc/patio_clean.glb.enc","mime":"model/gltf-binary"},"glb_viewrail":{"file":"enc/viewrail_express.glb.enc","mime":"model/gltf-binary"},"stl_clean":{"file":"enc/patio_clean.stl.enc","mime":"model/stl"}};
+    const SALT_B64 = "wCH/MzR4FC2EUMdy/Ii9CA==";
+    const ASSET_MAP = {"feeney_hero":{"file":"enc/feeney_hero.jpg.enc","mime":"image/jpeg"},"feeney_eyelevel":{"file":"enc/feeney_eyelevel.jpg.enc","mime":"image/jpeg"},"feeney_detail":{"file":"enc/feeney_detail.jpg.enc","mime":"image/jpeg"},"viewrail_hero":{"file":"enc/viewrail_hero.jpg.enc","mime":"image/jpeg"},"viewrail_eyelevel":{"file":"enc/viewrail_eyelevel.jpg.enc","mime":"image/jpeg"},"viewrail_detail":{"file":"enc/viewrail_detail.jpg.enc","mime":"image/jpeg"},"blueprint":{"file":"enc/blueprint.png.enc","mime":"image/png"},"glb_feeney":{"file":"enc/feeney_modern.glb.enc","mime":"model/gltf-binary"},"glb_clean":{"file":"enc/patio_clean.glb.enc","mime":"model/gltf-binary"},"glb_viewrail":{"file":"enc/viewrail_express.glb.enc","mime":"model/gltf-binary"},"stl_clean":{"file":"enc/patio_clean.stl.enc","mime":"model/stl"},"septic_exploded":{"file":"enc/septic_exploded.jpg.enc","mime":"image/jpeg"},"septic_seated":{"file":"enc/septic_seated.jpg.enc","mime":"image/jpeg"},"septic_underside":{"file":"enc/septic_underside.jpg.enc","mime":"image/jpeg"},"septic_finishes":{"file":"enc/septic_finishes.jpg.enc","mime":"image/jpeg"},"septic_handles":{"file":"enc/septic_handles.jpg.enc","mime":"image/jpeg"},"septic_drawing":{"file":"enc/septic_drawing.png.enc","mime":"image/png"},"glb_septic_exp":{"file":"enc/septic_exploded.glb.enc","mime":"model/gltf-binary"},"glb_septic_fab":{"file":"enc/septic_standalone.glb.enc","mime":"model/gltf-binary"},"stl_septic_fab":{"file":"enc/septic_standalone.stl.enc","mime":"model/stl"}};
 
     const blobCache = {};
     let activeKey = null;
@@ -568,6 +568,64 @@
 
       // Load primary Option A Feeney 3D model right away
       loadModelIntoViewer("glb_feeney", "Option A — Feeney DesignRail® Modern (10 Posts + 16 Floating Pickets)");
+
+      // Load dedicated Septic Door 3D viewer
+      async function loadSepticViewer(modelKey, title) {
+        const ld = document.getElementById("septic-viewer-loading");
+        const vw = document.getElementById("septic-viewer");
+        const cp = document.getElementById("septic-viewer-caption");
+        if (!vw) return;
+        if (title && cp) cp.textContent = title;
+        ld.style.display = "flex";
+        ld.textContent = "Decrypting 3D septic door…";
+        try {
+          vw.src = await getAssetBlobUrl(modelKey);
+          ld.style.display = "none";
+        } catch (e) {
+          ld.textContent = "Could not load 3D model: " + e.message;
+        }
+      }
+      loadSepticViewer("glb_septic_exp", "Exploded Patio Cutaway — Unilock Westport 2.75\" Gray Pavers & 3.5\" CMU Concrete Lip");
+      document.querySelectorAll(".tab[data-smodel]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab[data-smodel]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          loadSepticViewer(btn.dataset.smodel, btn.dataset.stitle);
+        });
+      });
+
+      // Copy Highland Welding Rev 2 Quote Spec
+      document.getElementById("btn-copy-septic-quote")?.addEventListener("click", async (e) => {
+        const q = [
+          "Subject: Quote Request — Custom 40\"x40\" Flush 6061-T6 Aluminum Patio Access Door (Lake Peekskill, NY)",
+          "",
+          "Hi Highland Welding team,",
+          "",
+          "I'm looking for a quote to fabricate a Custom Septic Patio Access Door — 1 Piece (Pedestrian Rated) for a residential stone patio in Lake Peekskill, NY (no vehicle traffic). Shop drawing & 3D render available at https://generic.tech/patio-work/ (password: patio2026).",
+          "",
+          "Updated Rev 2 Specifications (~66 lbs total):",
+          "- Overall Door Size: 39.75\" x 39.75\" (fits 40\" x 40\" opening with 1/8\" clearance per side)",
+          "- Total Finished Height (must sit flush w/ 2.75\" Unilock Westport pavers on 3.5\" CMU lip): 2.75\" exact",
+          "- Top Plate: 1/4\" (0.250\") 6061-T6 Aluminum (smooth flat plate preferred for anti-slip grit coat, or 6061 diamond tread)",
+          "- Perimeter Sub-Frame: Welded 2.25\" H x 2.00\" W x 1/8\" wall 6061-T6 aluminum rectangular tube (0.25\" plate + 2.25\" tube = 2.50\" metal + 0.25\" EPDM = 2.75\" flush!)",
+          "- Internal Stiffening: 3x welded 2.00\" H x 1.50\" W x 1/8\" wall 6061-T6 internal ribs evenly spaced (~8.3\" clear bays)",
+          "- Lift Hardware: 2x flush 316 SS hidden threaded lift plugs (centered 6\" from opposite edges, welded bosses through center rib) + 1x removable 316 SS T-key (or 2x 316 SS flush recessed D-rings — please note preference)",
+          "- Finish: Matte fine-grit anti-slip Dark Charcoal Gray powder-coat (RAL 7016 Anthracite)",
+          "- Perimeter Gasket: 1/4\" thick x 2\" wide closed-cell EPDM sponge rubber strip (medium firmness, PSA-backed) bonded to entire underside perimeter",
+          "",
+          "Could you please provide an estimated price (with and without powder-coating) and lead time for local pickup in Peekskill?",
+          "",
+          "Thank you,",
+          "Pablo",
+          "279 Lake Drive, Lake Peekskill, NY 10537"
+        ].join("\n");
+        try {
+          await navigator.clipboard.writeText(q);
+          const old = e.target.textContent;
+          e.target.textContent = "Copied Quote Email ✓";
+          setTimeout(() => (e.target.textContent = old), 2200);
+        } catch {}
+      });
 
       // Model switcher tabs
       document.querySelectorAll(".tab[data-model]").forEach((btn) => {
