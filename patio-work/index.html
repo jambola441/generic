@@ -492,8 +492,8 @@
 
   <script>
     const ITERATIONS = 150000;
-    const SALT_B64 = "whJ1cjl+n1vRzxfbJhmwiQ==";
-    const ASSET_MAP = {"feeney_hero":{"file":"enc/feeney_hero.jpg.enc","mime":"image/jpeg"},"feeney_eyelevel":{"file":"enc/feeney_eyelevel.jpg.enc","mime":"image/jpeg"},"feeney_detail":{"file":"enc/feeney_detail.jpg.enc","mime":"image/jpeg"},"blueprint":{"file":"enc/blueprint_feeney.png.enc","mime":"image/png"},"glb_feeney":{"file":"enc/feeney_modern.glb.enc","mime":"model/gltf-binary"},"glb_clean":{"file":"enc/patio_clean.glb.enc","mime":"model/gltf-binary"},"stl_clean":{"file":"enc/patio_clean.stl.enc","mime":"model/stl"},"septic_exploded":{"file":"enc/septic_exploded.jpg.enc","mime":"image/jpeg"},"septic_seated":{"file":"enc/septic_seated.jpg.enc","mime":"image/jpeg"},"septic_underside":{"file":"enc/septic_underside.jpg.enc","mime":"image/jpeg"},"septic_finishes":{"file":"enc/septic_finishes.jpg.enc","mime":"image/jpeg"},"septic_handles":{"file":"enc/septic_handles.jpg.enc","mime":"image/jpeg"},"septic_drawing":{"file":"enc/septic_drawing.png.enc","mime":"image/png"},"glb_septic_exp":{"file":"enc/septic_exploded.glb.enc","mime":"model/gltf-binary"},"glb_septic_fab":{"file":"enc/septic_standalone.glb.enc","mime":"model/gltf-binary"},"stl_septic_fab":{"file":"enc/septic_standalone.stl.enc","mime":"model/stl"}};
+    const SALT_B64 = "VXJPGZFwP3l5vT9GicLXkQ==";
+    const ASSET_MAP = {"feeney_hero":{"file":"enc/feeney_hero.jpg.enc","mime":"image/jpeg"},"feeney_eyelevel":{"file":"enc/feeney_eyelevel.jpg.enc","mime":"image/jpeg"},"feeney_detail":{"file":"enc/feeney_detail.jpg.enc","mime":"image/jpeg"},"blueprint":{"file":"enc/blueprint_feeney.png.enc","mime":"image/png"},"glb_feeney":{"file":"enc/feeney_modern.glb.enc","mime":"model/gltf-binary"},"glb_clean":{"file":"enc/patio_clean.glb.enc","mime":"model/gltf-binary"},"stl_clean":{"file":"enc/patio_clean.stl.enc","mime":"model/stl"},"septic_exploded":{"file":"enc/septic_exploded.jpg.enc","mime":"image/jpeg"},"septic_seated":{"file":"enc/septic_seated.jpg.enc","mime":"image/jpeg"},"septic_underside":{"file":"enc/septic_underside.jpg.enc","mime":"image/jpeg"},"septic_drawing":{"file":"enc/septic_drawing.png.enc","mime":"image/png"},"glb_septic_exp":{"file":"enc/septic_exploded.glb.enc","mime":"model/gltf-binary"},"glb_septic_fab":{"file":"enc/septic_standalone.glb.enc","mime":"model/gltf-binary"},"stl_septic_fab":{"file":"enc/septic_standalone.stl.enc","mime":"model/stl"}};
 
     const blobCache = {};
     let activeKey = null;
@@ -606,14 +606,14 @@
           "Final Specifications (~57–63 lbs total, 100% off-the-shelf 6061-T6 aluminum angle — zero ripping):",
           "- Overall Door Size: 39.75\" x 39.75\" (fits 40\" x 40\" opening with 1/8\" clearance per side)",
           "- Welded Metal Assembly Height: 2.25\" EXACT (0.25\" seamless top plate + standard 2.00\" x 2.00\" perimeter L-angle) — owner will skim the 3.5\" CMU concrete lip with a 1/4\" exterior mortar leveling bed and install a 1/4\" x 3/4\" Extra-Soft EPDM foam gasket centered under the 2\" L-angle leg after powder coating so installed height sits dead flush at ~2.75\" with surrounding Unilock Westport pavers",
-          "- Top Plate: 1/4\" (0.250\") 6061-T6 Aluminum, seamless on top (smooth flat plate preferred for anti-slip matte grit powder coat, or 6061 diamond tread)",
-          "- Perimeter Sub-Frame: Welded standard off-the-shelf 2.00\" x 2.00\" x 3/16\" (or 1/4\") 6061-T6 structural aluminum L-angle (mitered 45° corners, horizontal 2\" leg pointing inward — open L-angle so zero moisture is trapped and powder coat covers completely)",
-          "- Internal Stiffening: 3x stitch-welded standard 1.75\" x 1.75\" x 3/16\" (or 1.50\" x 1.50\" x 1/4\") 6061-T6 aluminum L-angle ribs evenly spaced (stopping 1/4\" clear of bottom bearing face; stitch-welded to prevent plate warpage)",
+          "- Top Plate: 1/4\" (0.250\") flat smooth 6061-T6 Aluminum, seamless on top",
+          "- Perimeter Sub-Frame: Welded standard off-the-shelf 2.00\" x 2.00\" x 3/16\" (or 1/4\") 6061-T6 structural aluminum L-angle (mitered 45° corners, horizontal 2\" leg pointing inward)",
+          "- Internal Stiffening: 3x stitch-welded standard 1.75\" x 1.75\" x 3/16\" (or 1.50\" x 1.50\" x 1/4\") 6061-T6 aluminum L-angle ribs evenly spaced (stopping 1/4\" clear of bottom bearing face)",
           "- Lift Holes (No Custom Key Needed): 2x 1/2\"-13 UNC tapped holes (centered 6\" from opposite edges, drilled/tapped through welded 1\" aluminum bosses on center rib) + 2x flush 1/2\"-13 316 SS hex-socket set screw plugs (owner will supply 2x standard 1/2\"-13 316 SS lifting eye bolts)",
           "- Finish: Exterior architectural powder coat (AAMA 2604 super-durable polyester) on the ENTIRE welded door (plate + 2\"x2\" angle + 3 ribs) in RAL 7016 Anthracite Gray Matte — fine-grit anti-slip matte texture on top plate, smooth matte on the underside/bottom angle leg (for EPDM tape adhesion). Please plug the two 1/2\"-13 threaded holes before coating.",
           "- Gasket: Owner-supplied & installed after powder coating (no gasket needed from shop)",
           "",
-          "Could you please provide an estimated price (1-piece ~57–63 lb, plus optional 2-piece split lid pricing if practical, with and without powder-coating) and lead time for local pickup in Peekskill?",
+          "Could you please provide an estimated price (with and without powder-coating) and lead time for local pickup in Peekskill?",
           "",
           "Thank you,",
           "Pablo",
