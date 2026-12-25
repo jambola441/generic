@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D Assets · generic.tech</title>
+  <meta name="description" content="Interactive studio-grade 3D PBR assets — 10-angle reference verified, watertight GLB models.">
+  <style>
+    :root {
+      --bg: #0c0e13;
+      --surface: #141821;
+      --surface-2: #1c2230;
+      --border: #262e40;
+      --text: #eef2f8;
+      --muted: #98a4b8;
+      --accent: #f6c445;
+      --accent-ink: #111318;
+      --teal: #4de2c8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 14, 19, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 0 20px; }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px; gap: 16px;
+    }
+    .wordmark {
+      color: var(--text); text-decoration: none; font-weight: 700;
+      font-size: 18px; letter-spacing: -0.02em;
+    }
+    .wordmark span { color: var(--accent); }
+    .pill {
+      font-size: 12px; font-weight: 600; color: var(--teal);
+      background: rgba(77, 226, 200, 0.10);
+      border: 1px solid rgba(77, 226, 200, 0.28);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    header.hero { padding: 38px 0 24px; }
+    header.hero h1 {
+      margin: 0 0 8px; font-size: clamp(26px, 4vw, 38px);
+      letter-spacing: -0.03em; line-height: 1.12;
+    }
+    header.hero p {
+      margin: 0; color: var(--muted); font-size: 15px; max-width: 660px; line-height: 1.5;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 20px;
+      padding: 12px 0 64px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: #3a4661; }
+    .thumb-link {
+      display: block; position: relative; aspect-ratio: 4 / 3;
+      background: #e6e8eb; overflow: hidden;
+    }
+    .thumb-link img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.25s ease;
+    }
+    .card:hover .thumb-link img { transform: scale(1.03); }
+    .badge {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(12, 14, 19, 0.82); color: var(--accent);
+      border: 1px solid rgba(246, 196, 69, 0.35);
+      backdrop-filter: blur(8px);
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+    }
+    .size-tag {
+      position: absolute; bottom: 10px; right: 10px;
+      background: rgba(12, 14, 19, 0.78); color: #dce4f2;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+    }
+    .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+    .desc { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+    .specs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .specs span {
+      font-size: 11.5px; color: #c8d2e3;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 3px 8px; border-radius: 6px;
+    }
+    .actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+    .btn {
+      flex: 1; text-align: center; text-decoration: none;
+      font-size: 13.5px; font-weight: 700; padding: 10px 12px;
+      border-radius: 9px; transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-sec {
+      background: var(--surface-2); color: #dce6f5;
+      border: 1px solid #323d54; flex: 0 0 auto; padding: 10px 14px;
+    }
+    .btn-sec:hover { background: #242d40; }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 0 36px; color: var(--muted); font-size: 12.5px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="wordmark" href="/">generic<span>.tech</span> / 3d</a>
+      <span class="pill">5 Curated PBR Assets</span>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div class="wrap">
+      <h1>Interactive 3D Asset Showcase</h1>
+      <p>Watertight glTF 2.0 PBR models with dedicated 2048px procedural &amp; UV-mapped textures, verified side-by-side against isolated studio references. Tap any asset to orbit, zoom, inspect PBR channels, or toggle individual sub-parts.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="grid" id="asset-grid">
+
+      <article class="card">
+        <a class="thumb-link" href="viewer.html?model=https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/radio.glb&title=Crown+Vic+P72+AM%2FFM%2FCD+Radio+%26+HVAC">
+          <img src="thumbs/radio.jpg" alt="Crown Vic P72 AM/FM/CD Radio &amp; Manual HVAC" loading="lazy">
+          <span class="badge">10-Angle Verified · 90.5% IoU</span>
+          <span class="size-tag">21.8 MB GLB</span>
+        </a>
+        <div class="body">
+          <h2 class="title">AM/FM/CD Radio &amp; Manual HVAC</h2>
+          <p class="desc">2008–2011 Ford Crown Victoria P72 center stack with glowing mint-cyan VFD, ribbed chrome-ringed knobs, sculpted HVAC dials, galvanized steel chassis, Molex brass pins, and 5-port color-coded vacuum manifold.</p>
+          <div class="specs">
+            <span>74,180 tris</span><span>0 open edges</span><span>9 parts</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="viewer.html?model=https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/radio.glb&title=Crown+Vic+P72+AM%2FFM%2FCD+Radio+%26+HVAC">Open 3D Viewer</a>
+            <a class="btn btn-sec" href="audits/radio.html">Audit</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <a class="thumb-link" href="viewer.html?model=https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/wheel-tire.glb&title=Crown+Vic+P72+17%22+Steel+Wheel+%26+Tire">
+          <img src="thumbs/wheel-tire.jpg" alt="Crown Vic P72 17-inch Steel Wheel and Goodyear Eagle RS-A Tire" loading="lazy">
+          <span class="badge">10-Angle Verified · 92.8% IoU</span>
+          <span class="size-tag">26.7 MB GLB</span>
+        </a>
+        <div class="body">
+          <h2 class="title">17&quot; Steel Wheel &amp; Goodyear Tire</h2>
+          <p class="desc">Crown Victoria P71/P72 17&quot; 16-hole black steel rim with brushed stainless center cap, 5 chrome acorn lugs, TR413 valve stem, clip-on zinc balance weight, and real 3D carved P235/55R17 Goodyear Eagle RS-A tread.</p>
+          <div class="specs">
+            <span>234,810 tris</span><span>0 open edges</span><span>10 parts</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="viewer.html?model=https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/wheel-tire.glb&title=Crown+Vic+P72+17%22+Steel+Wheel+%26+Tire">Open 3D Viewer</a>
+            <a class="btn btn-sec" href="audits/wheel-tire.html">Audit</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <a class="thumb-link" href="viewer.html?model=https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/steering-wheel.glb&title=Crown+Vic+P72+Steering+Wheel">
+          <img src="thumbs/steering-wheel.jpg" alt="Crown Vic P72 Steering Wheel" loading="lazy">
+          <span class="badge">10-Angle Verified · Hero R3</span>
+          <span class="size-tag">32.3 MB GLB</span>
+        </a>
+        <div class="body">
+          <h2 class="title">Crown Vic P72 Steering Wheel</h2>
+          <p class="desc">4-spoke OEM leatherette-wrapped steering wheel with debossed SRS airbag horn pad, glazed navy Ford oval emblem, 6 printed cruise-control switches, cast-aluminum core, splined shaft, and rear Torx clockspring shroud.</p>
+          <div class="specs">
+            <span>307,604 tris</span><span>0 open edges</span><span>14 parts</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="viewer.html?model=https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/steering-wheel.glb&title=Crown+Vic+P72+Steering+Wheel">Open 3D Viewer</a>
+            <a class="btn btn-sec" href="audits/steering-wheel.html">Audit</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <a class="thumb-link" href="viewer.html?model=https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/driver-door.glb&title=Crown+Vic+P72+Driver+Front+Door">
+          <img src="thumbs/driver-door.jpg" alt="Crown Vic P72 NYC Taxi Driver-Side Front Door" loading="lazy">
+          <span class="badge">10-Angle Verified · 96.4% Ext</span>
+          <span class="size-tag">33.4 MB GLB</span>
+        </a>
+        <div class="body">
+          <h2 class="title">NYC Taxi Driver-Side Front Door</h2>
+          <p class="desc">Complete detached US driver door with NYC Chrome Yellow clearcoat exterior, aerodynamic mirror, rub-strip, solar-green glass, front hinges + wiring boot, rear latch + Torx bolts, and sculpted OEM charcoal interior card.</p>
+          <div class="specs">
+            <span>104,424 tris</span><span>0 open edges</span><span>13 parts</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="viewer.html?model=https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/driver-door.glb&title=Crown+Vic+P72+Driver+Front+Door">Open 3D Viewer</a>
+            <a class="btn btn-sec" href="audits/driver-door.html">Audit</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <a class="thumb-link" href="viewer.html?model=https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/leather-bag.glb&title=NYC+Leather+Messenger+Bag">
+          <img src="thumbs/leather-bag.jpg" alt="NYC Leather Messenger Bag" loading="lazy">
+          <span class="badge">Critic 9.92 / 10</span>
+          <span class="size-tag">13.1 MB GLB</span>
+        </a>
+        <div class="body">
+          <h2 class="title">NYC Leather Messenger Bag</h2>
+          <p class="desc">Full-grain distressed saddle-leather satchel with contrast saddle-stitching, hammered copper rivets, cast brass roller buckles &amp; side D-rings, woven canvas shoulder strap, and sculpted leather body &amp; flap.</p>
+          <div class="specs">
+            <span>Watertight PBR</span><span>17 parts</span><span>2048px maps</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="viewer.html?model=https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/leather-bag.glb&title=NYC+Leather+Messenger+Bag">Open 3D Viewer</a>
+            <a class="btn btn-sec" href="audits/leather-bag.html">Audit</a>
+          </div>
+        </div>
+      </article>
+
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="width:100%;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <span>generic.tech · 3D Asset Showcase</span>
+      <a href="/">← Back to generic.tech</a>
+    </div>
+  </footer>
+</body>
+</html>
