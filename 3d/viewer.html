@@ -686,11 +686,16 @@ loader.load(
       }
 
       const origMats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
       for (const m of origMats) {
         if (!m) continue;
         matSet.add(m);
         for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
-          if (m[k]) texSet.add(m[k]);
+          if (m[k]) {
+            m[k].anisotropy = maxAniso;
+            m[k].needsUpdate = true;
+            texSet.add(m[k]);
+          }
         }
       }
 
