@@ -174,6 +174,7 @@
   });
 </script>
 
+<script src="auth.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/examples/jsm/loaders/GLTFLoader.js';
@@ -184,10 +185,18 @@ const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 if (params.has('capture') || params.has('clean')) document.body.classList.add('capture-mode');
 
-const glbUrl = params.get('glb') || params.get('model') || 'https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/radio.glb';
-const assetTitle = params.get('title') || glbUrl.split('/').slice(-2).join('/');
+function resolveSlug() {
+  const s = (params.get('slug') || '').trim();
+  if (s) return s;
+  const legacy = params.get('glb') || params.get('model') || '';
+  const m = legacy.match(/\/([^/?#]+)\.glb/i);
+  return m ? m[1] : '';
+}
+const assetSlug = resolveSlug();
+let glbUrl = '';
+let assetTitle = params.get('title') || assetSlug || 'Private 3D Asset';
 $('asset-title').textContent = assetTitle;
-$('asset-title').title = glbUrl;
+$('asset-title').title = assetSlug;
 
 const MODE_HINTS = {
   final: '<strong>Final Lit (Gate E):</strong> Full glTF 2.0 PBR (AgX tone mapping + studio IBL + directional key/rim).',
@@ -653,13 +662,14 @@ addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 });
 
-// Load GLB (always cache-bust so browser refresh immediately loads newly promoted GLBs!)
-const glbFetchUrl = glbUrl.includes('supabase.co') ? glbUrl : (glbUrl + (glbUrl.includes('?') ? '&' : '?') + '_cb=' + Date.now());
-$('status').textContent = `Loading ${glbUrl}…`;
+// Authenticated private GLB load via short-lived signed Supabase Storage URL
 const loader = new GLTFLoader();
-loader.load(
-  glbFetchUrl,
-  gltf => {
+function startModelLoad(signedUrl) {
+  glbUrl = signedUrl;
+  $('status').textContent = `Downloading private GLB (${assetSlug})…`;
+  loader.load(
+    signedUrl,
+    gltf => {
     rootGroup = gltf.scene;
     scene.add(rootGroup);
 
@@ -859,7 +869,7 @@ loader.load(
     $('btn-orbit').setAttribute('aria-pressed', String(autoOrbit));
     setMode(params.get('mode') || 'final');
 
-    $('status').textContent = `Loaded ${assetTitle} (${tris.toLocaleString()} tris · ${glbUrl})`;
+    $('status').textContent = `Loaded ${assetTitle} (${tris.toLocaleString()} tris · private signed GLB)`;
     window.__inspectorReady = true;
     window.__setInspectorMode = setMode;
     window.__inspectorAnimations = animClips.map(c => ({ name: c.name, duration: c.duration }));
@@ -879,11 +889,12 @@ loader.load(
     }
   },
   err => {
-    const msg = `Failed to load GLB (${glbUrl}): ${err?.message || err}`;
+    const msg = `Failed to load GLB (${assetSlug}): ${err?.message || err}`;
     window.__inspectorErrors.push(msg);
     $('status').textContent = msg;
   }
 );
+}
 
 // Render loop with rolling FPS & telemetry
 let frameCount = 0;
@@ -943,7 +954,34 @@ function animate(now) {
   }
 }
 requestAnimationFrame(animate);
+
+async function fetchAndLoadPrivateModel() {
+  if (!assetSlug) {
+    $('status').textContent = 'No asset selected — return to gallery.';
+    return;
+  }
+  $('status').textContent = `Requesting signed URL for ${assetSlug}…`;
+  try {
+    const res = await window.ShowcaseAuth.apiFetch(
+      `/api/model-url/${encodeURIComponent(assetSlug)}`,
+      { method: 'GET' },
+      msg => { $('status').textContent = msg; }
+    );
+    if (res.viewer_title || res.title) {
+      assetTitle = params.get('title') || res.viewer_title || res.title;
+      $('asset-title').textContent = assetTitle;
+    }
+    startModelLoad(res.model_url);
+  } catch (err) {
+    if (err && err.status === 401) {
+      window.ShowcaseAuth.showLoginGate(() => fetchAndLoadPrivateModel());
+      return;
+    }
+    $('status').textContent = `ERROR: ${err.message || err}`;
+  }
+}
+window.ShowcaseAuth.requireAuth(() => fetchAndLoadPrivateModel());
 </script>
-<script src="feedback-widget.js?v=1" defer></script>
+<script src="feedback-widget.js?v=2" defer></script>
 </body>
 </html>

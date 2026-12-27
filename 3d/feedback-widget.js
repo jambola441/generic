@@ -1,11 +1,9 @@
 (() => {
-  const API_BASE = window.FEEDBACK_API_BASE || "https://generic-3d-feedback.onrender.com";
-  const PUBLIC_JSON = "https://uxsbhymyiahgqimlqosp.supabase.co/storage/v1/object/public/tiles/3d-showcase/feedback.json";
-
   const MODE = document.body.dataset.feedbackMode || (document.getElementById("asset-grid") ? "index" : "viewer");
   let store = { version: 1, updated_at: "", items: [] };
   let activeFilter = "open";
   let isOpen = false;
+  let catalogAssets = [];
 
   const css = `
     .fb-pill-btn {
@@ -182,51 +180,27 @@
 
   function getViewerAsset() {
     const params = new URLSearchParams(location.search);
+    const explicitSlug = (params.get("slug") || "").trim();
     const model = params.get("model") || "";
     const title = params.get("title") || "";
     const m = model.match(/\/([^/?#]+)\.glb/i);
-    const slug = m ? m[1] : "general";
+    const slug = explicitSlug || (m ? m[1] : "general");
     return { slug, title: title || slug };
   }
 
-  async function fetchLiveStore(preferApi = false) {
-    // Warm up Render API silently in background so writes are snappy
-    fetch(`${API_BASE}/healthz`, { mode: "cors" }).catch(() => {});
-
-    const urls = preferApi
-      ? [`${API_BASE}/api/feedback`, `${PUBLIC_JSON}?t=${Date.now()}`]
-      : [`${PUBLIC_JSON}?t=${Date.now()}`, `${API_BASE}/api/feedback`];
-
-    for (const url of urls) {
-      try {
-        const res = await fetch(url, { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && Array.isArray(data.items)) {
-            store = data;
-            return store;
-          }
-        }
-      } catch (_) {}
-    }
+  async function fetchLiveStore() {
+    if (!window.ShowcaseAuth || !window.ShowcaseAuth.getToken()) return store;
+    try {
+      const data = await window.ShowcaseAuth.apiFetch("/api/feedback", { method: "GET" });
+      if (data && Array.isArray(data.items)) {
+        store = data;
+      }
+    } catch (_) {}
     return store;
   }
 
   async function apiRequest(path, opts, onStatus) {
-    const url = `${API_BASE}${path}`;
-    try {
-      const res = await fetch(url, opts);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      return data;
-    } catch (err) {
-      if (onStatus) onStatus("Waking feedback server (free tier cold start, ~15–30s)…", "");
-      await new Promise(r => setTimeout(r, 2500));
-      const res2 = await fetch(url, opts);
-      const data2 = await res2.json().catch(() => ({}));
-      if (!res2.ok) throw new Error(data2.error || `HTTP ${res2.status}`);
-      return data2;
-    }
+    return window.ShowcaseAuth.apiFetch(path, opts, onStatus ? (m => onStatus(m, "")) : null);
   }
 
   function renderItems(listEl, items, emptyText) {
@@ -264,8 +238,8 @@
   }
 
   function initIndexMode() {
-    const assets = discoverAssetsFromGrid();
-    const topbarInner = document.querySelector(".topbar-inner");
+    const assets = [{ slug: "general", title: "General / All Assets" }];
+    const topbarRight = document.getElementById("topbar-right");
     const mainEl = document.querySelector("main.wrap");
     if (!mainEl) return;
 
@@ -274,13 +248,10 @@
     topBtn.className = "fb-pill-btn";
     topBtn.id = "fb-top-toggle";
     topBtn.innerHTML = `💬 Feedback <span class="fb-count" id="fb-open-count">0</span>`;
-    if (topbarInner) {
-      const rightWrap = document.createElement("div");
-      rightWrap.style.cssText = "display:flex;align-items:center;gap:10px;flex-wrap:wrap;";
-      const existingPill = topbarInner.querySelector(".pill");
-      if (existingPill) rightWrap.appendChild(existingPill);
-      rightWrap.appendChild(topBtn);
-      topbarInner.appendChild(rightWrap);
+    if (topbarRight) {
+      const logoutBtn = document.getElementById("btn-logout");
+      if (logoutBtn) topbarRight.insertBefore(topBtn, logoutBtn);
+      else topbarRight.appendChild(topBtn);
     }
 
     // 2. Build collapsible Feedback & Opus Review Board section
@@ -349,22 +320,30 @@
     `;
     mainEl.insertBefore(section, mainEl.firstChild);
 
-    // 3. Inject quick 💬 button onto every asset card
-    document.querySelectorAll("#asset-grid .card").forEach(card => {
-      const slug = card.dataset.assetSlug;
-      const actions = card.querySelector(".actions");
-      if (!slug || !actions) return;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "fb-card-btn";
-      btn.title = `Leave feedback on ${card.dataset.assetTitle || slug}`;
-      btn.textContent = "💬";
-      btn.dataset.slug = slug;
-      btn.addEventListener("click", () => {
-        openBoard(slug);
+    // 3. Dynamically inject quick 💬 button onto rendered cards & sync asset selector
+    function wireCardsAndDropdown(items) {
+      if (Array.isArray(items) && items.length) {
+        catalogAssets = items;
+        const curVal = assetSel.value || "general";
+        assetSel.innerHTML = `<option value="general">General / All Assets</option>` +
+          items.map(a => `<option value="${esc(a.slug)}">${esc(a.title)}</option>`).join("");
+        if (Array.from(assetSel.options).some(o => o.value === curVal)) assetSel.value = curVal;
+      }
+      document.querySelectorAll("#asset-grid .card").forEach(card => {
+        const slug = card.dataset.slug || card.dataset.assetSlug;
+        const actions = card.querySelector(".actions");
+        if (!slug || !actions || actions.querySelector(".fb-card-btn")) return;
+        const title = card.querySelector(".title")?.textContent?.trim() || slug;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fb-card-btn";
+        btn.title = `Leave feedback on ${title}`;
+        btn.textContent = "💬";
+        btn.dataset.slug = slug;
+        btn.addEventListener("click", () => openBoard(slug));
+        actions.appendChild(btn);
       });
-      actions.appendChild(btn);
-    });
+    }
 
     const assetSel = document.getElementById("fb-asset");
     const catSel = document.getElementById("fb-category");
@@ -373,6 +352,21 @@
     const submitBtn = document.getElementById("fb-submit-btn");
     const msgEl = document.getElementById("fb-msg");
     const listEl = document.getElementById("fb-list");
+
+    let feedbackLoadedOnce = false;
+    window.addEventListener("showcase:catalog-ready", (ev) => {
+      wireCardsAndDropdown(ev.detail?.items || []);
+      if (!feedbackLoadedOnce) {
+        feedbackLoadedOnce = true;
+        fetchLiveStore().then(() => {
+          updateUI();
+          const preSlug = new URLSearchParams(location.search).get("feedback");
+          if (preSlug) openBoard(preSlug);
+        });
+      } else {
+        updateUI();
+      }
+    });
 
     function setOpen(next) {
       isOpen = next;

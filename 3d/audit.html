@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Asset Audit · generic.tech</title>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif; background:#0c0e13; color:#eef2f8; padding:18px; }
+    .hidden { display:none !important; }
+    .hdr { max-width:1440px; margin:0 auto 20px; background:#141821; border:1px solid #262e40; border-radius:12px; padding:18px; }
+    .meta { color:#98a4b8; font-size:13.5px; margin:6px 0 12px; }
+    .btn { display:inline-block; margin-right:8px; margin-top:6px; padding:10px 16px; background:#f6c445; color:#111; font-weight:700; border-radius:8px; text-decoration:none; font-size:14px; cursor:pointer; border:none; }
+    .btn.sec { background:#1c2230; color:#dce6f5; border:1px solid #323d54; }
+    .content { max-width:1440px; margin:0 auto; }
+    h2 { margin:24px 0 10px; font-size:17px; color:#f6c445; }
+    img { width:100%; height:auto; border-radius:10px; border:1px solid #262e40; display:block; }
+    .ref-grid { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; }
+    .ref-grid a { flex:1 1 280px; max-width:100%; }
+    .ref-grid img { max-height:640px; width:auto; max-width:100%; object-fit:contain; background:#141821; }
+    .status { max-width:1440px; margin:40px auto; text-align:center; color:#98a4b8; font-size:15px; }
+  </style>
+</head>
+<body>
+  <div id="status" class="status">Loading private audit…</div>
+  <div id="audit-root" class="hidden">
+    <div class="hdr">
+      <h1 id="a-title" style="margin:0;font-size:22px;"></h1>
+      <div class="meta" id="a-meta"></div>
+      <a class="btn" id="a-viewer-btn" href="#">Open Interactive 3D Viewer</a>
+      <a class="btn sec" id="a-fb-btn" href="#">💬 Leave Feedback</a>
+      <a class="btn sec" id="a-back-btn" href="index.html">← All Assets</a>
+    </div>
+    <div class="content" id="a-content"></div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    (() => {
+      const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const slug = new URLSearchParams(location.search).get("slug") || "";
+      const statusEl = document.getElementById("status");
+      const rootEl = document.getElementById("audit-root");
+
+      async function loadAudit() {
+        if (!slug) {
+          statusEl.textContent = "Missing ?slug= parameter.";
+          return;
+        }
+        statusEl.classList.remove("hidden");
+        rootEl.classList.add("hidden");
+        statusEl.textContent = `Signing private audit sheets for ${slug}…`;
+
+        try {
+          const data = await window.ShowcaseAuth.apiFetch(
+            `/api/audit/${encodeURIComponent(slug)}`,
+            { method: "GET" },
+            (msg) => { statusEl.textContent = msg; }
+          );
+          document.title = `${data.title} · Audit · generic.tech`;
+          document.getElementById("a-title").textContent = data.title;
+          document.getElementById("a-meta").textContent = data.audit_meta || (data.specs || []).join(" · ");
+          document.getElementById("a-viewer-btn").href = `viewer.html?slug=${encodeURIComponent(slug)}&title=${encodeURIComponent(data.viewer_title || data.title)}`;
+          document.getElementById("a-fb-btn").href = `index.html?feedback=${encodeURIComponent(slug)}`;
+          document.getElementById("a-back-btn").textContent = `← All ${data.total_assets || ""} Assets`;
+
+          let html = "";
+          if (data.realrefs && data.realrefs.length) {
+            const hdr = data.realrefs.length > 1
+              ? `Ground-Truth Real Reference Photos (${data.realrefs.length})`
+              : "Ground-Truth Real Reference Photo";
+            html += `<h2>${hdr}</h2><div class="ref-grid">` +
+              data.realrefs.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" alt="${esc(slug)} real reference"></a>`).join("") +
+              `</div>`;
+          }
+          if (data.sheets && data.sheets[0]) {
+            html += `<h2>Sheet 1 &mdash; 6 Orthographic Elevations (Ref vs Cycles Metal Lit)</h2>
+              <a href="${esc(data.sheets[0])}" target="_blank" rel="noopener"><img src="${esc(data.sheets[0])}" loading="lazy"></a>`;
+          }
+          if (data.sheets && data.sheets[1]) {
+            html += `<h2>Sheet 2 &mdash; Front/Rear 3/4 Heroes, Macro Details &amp; Clay Topology</h2>
+              <a href="${esc(data.sheets[1])}" target="_blank" rel="noopener"><img src="${esc(data.sheets[1])}" loading="lazy"></a>`;
+          }
+          document.getElementById("a-content").innerHTML = html;
+          statusEl.classList.add("hidden");
+          rootEl.classList.remove("hidden");
+        } catch (err) {
+          if (err && err.status === 401) {
+            statusEl.classList.add("hidden");
+            window.ShowcaseAuth.showLoginGate(() => loadAudit());
+            return;
+          }
+          statusEl.textContent = `Error loading audit: ${err.message || err}`;
+        }
+      }
+
+      window.ShowcaseAuth.requireAuth(() => loadAudit());
+    })();
+  </script>
+</body>
+</html>

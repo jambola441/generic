@@ -1,10 +1,15 @@
+import base64
+import hashlib
+import hmac
 import json
 import os
+import re
 import secrets
 import threading
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
+from functools import wraps
 
 import requests
 from flask import Flask, jsonify, request
@@ -12,9 +17,14 @@ from flask import Flask, jsonify, request
 app = Flask(__name__)
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
-SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "tiles")
+SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "3d-showcase-private")
 SUPABASE_SECRET_KEY = os.environ.get("SUPABASE_SECRET_KEY", "")
-FEEDBACK_OBJECT_PATH = os.environ.get("FEEDBACK_OBJECT_PATH", "3d-showcase/feedback.json")
+FEEDBACK_OBJECT_PATH = os.environ.get("FEEDBACK_OBJECT_PATH", "feedback.json")
+CATALOG_OBJECT_PATH = os.environ.get("CATALOG_OBJECT_PATH", "catalog.json")
+
+SHOWCASE_PASSWORD_HASH = os.environ.get("SHOWCASE_PASSWORD_HASH", "").strip()
+SESSION_SECRET = os.environ.get("SESSION_SECRET", "").strip()
+SESSION_TTL_S = int(os.environ.get("SESSION_TTL_S", str(14 * 24 * 3600)))  # 14 days
 
 ALLOWED_ORIGINS = {
     "https://generic.tech",
@@ -26,26 +36,98 @@ ALLOWED_ORIGINS = {
 VALID_CATEGORIES = {"fix", "polish", "request", "general"}
 VALID_PRIORITIES = {"normal", "high"}
 VALID_STATUSES = {"open", "in_progress", "fixed", "wontfix"}
+SLUG_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}$")
 
 _write_lock = threading.Lock()
 _rate_buckets = defaultdict(deque)
-RATE_LIMIT_MAX = 30
+_login_buckets = defaultdict(deque)
+RATE_LIMIT_MAX = 60
 RATE_LIMIT_WINDOW_S = 60
+LOGIN_LIMIT_MAX = 12
+LOGIN_LIMIT_WINDOW_S = 300
 
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _check_rate_limit(ip: str) -> bool:
+def _client_ip() -> str:
+    return request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
+
+
+def _check_bucket(buckets: dict, key: str, limit: int, window_s: int) -> bool:
     now = time.time()
-    q = _rate_buckets[ip]
-    while q and now - q[0] > RATE_LIMIT_WINDOW_S:
+    q = buckets[key]
+    while q and now - q[0] > window_s:
         q.popleft()
-    if len(q) >= RATE_LIMIT_MAX:
+    if len(q) >= limit:
         return False
     q.append(now)
     return True
+
+
+def _verify_password(candidate: str) -> bool:
+    """Constant-time PBKDF2-HMAC-SHA256 password verification. Always fails closed if unset."""
+    if not SHOWCASE_PASSWORD_HASH or not candidate:
+        return False
+    try:
+        scheme, salt_hex, expected_hex = SHOWCASE_PASSWORD_HASH.split("$", 2)
+        parts = scheme.split(":")
+        if len(parts) != 3 or parts[0] != "pbkdf2" or parts[1] != "sha256":
+            return False
+        iters = int(parts[2])
+        dk = hashlib.pbkdf2_hmac("sha256", candidate.encode("utf-8"), bytes.fromhex(salt_hex), iters)
+        return hmac.compare_digest(dk.hex(), expected_hex)
+    except Exception:
+        return False
+
+
+def _issue_token() -> tuple[str, int]:
+    if not SESSION_SECRET:
+        raise RuntimeError("SESSION_SECRET not configured")
+    exp = int(time.time()) + SESSION_TTL_S
+    payload = json.dumps({"v": 1, "exp": exp, "jti": secrets.token_hex(8)}, separators=(",", ":")).encode("utf-8")
+    b64 = base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+    sig = hmac.new(SESSION_SECRET.encode("utf-8"), b64.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{b64}.{sig}", exp
+
+
+def _verify_token(token: str) -> dict | None:
+    if not SESSION_SECRET or not token or "." not in token:
+        return None
+    try:
+        b64, sig = token.split(".", 1)
+        expected = hmac.new(SESSION_SECRET.encode("utf-8"), b64.encode("ascii"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected):
+            return None
+        pad = "=" * (-len(b64) % 4)
+        data = json.loads(base64.urlsafe_b64decode(b64 + pad).decode("utf-8"))
+        if int(data.get("exp", 0)) < int(time.time()):
+            return None
+        return data
+    except Exception:
+        return None
+
+
+def _extract_token() -> str:
+    auth = request.headers.get("Authorization", "")
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return request.cookies.get("g3d_session", "").strip()
+
+
+def require_auth(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if request.method == "OPTIONS":
+            return ("", 204)
+        if not SHOWCASE_PASSWORD_HASH or not SESSION_SECRET:
+            return jsonify({"error": "Server authentication not configured."}), 503
+        tok_data = _verify_token(_extract_token())
+        if not tok_data:
+            return jsonify({"error": "Authentication required."}), 401
+        return fn(*args, **kwargs)
+    return wrapper
 
 
 @app.after_request
@@ -57,17 +139,9 @@ def add_cors_headers(resp):
     else:
         resp.headers["Access-Control-Allow-Origin"] = "https://generic.tech"
     resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, DELETE, OPTIONS"
-    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
     resp.headers["Cache-Control"] = "no-store"
     return resp
-
-
-def _public_url() -> str:
-    return f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_BUCKET}/{FEEDBACK_OBJECT_PATH}"
-
-
-def _auth_object_url() -> str:
-    return f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_BUCKET}/{FEEDBACK_OBJECT_PATH}"
 
 
 def _headers(content_type: str | None = None) -> dict:
@@ -80,16 +154,60 @@ def _headers(content_type: str | None = None) -> dict:
     return h
 
 
-def load_store() -> dict:
+def _auth_object_url(obj_path: str) -> str:
+    return f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_BUCKET}/{obj_path.lstrip('/')}"
+
+
+def _load_json_object(obj_path: str, default: dict) -> dict:
     if not SUPABASE_URL or not SUPABASE_SECRET_KEY:
         raise RuntimeError("Missing SUPABASE_URL or SUPABASE_SECRET_KEY")
-    # Fetch directly via authenticated Storage API (bypasses CDN edge caching)
-    r = requests.get(_auth_object_url(), headers=_headers(), timeout=15)
-    if r.status_code == 404 or r.status_code == 400:
-        return {"version": 1, "updated_at": _now_iso(), "items": []}
+    r = requests.get(_auth_object_url(obj_path), headers=_headers(), timeout=15)
+    if r.status_code in (400, 404):
+        return default
     r.raise_for_status()
     data = r.json()
-    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+    return data if isinstance(data, dict) else default
+
+
+def _save_json_object(obj_path: str, data: dict) -> None:
+    payload = json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8")
+    h = _headers("application/json")
+    h["x-upsert"] = "true"
+    h["cache-control"] = "max-age=0"
+    r = requests.post(_auth_object_url(obj_path), headers=h, data=payload, timeout=15)
+    r.raise_for_status()
+
+
+def _sign_paths(paths: list[str], expires_in: int = 3600) -> dict[str, str]:
+    """Batch-signs private Supabase Storage object paths into full HTTPS signed URLs."""
+    clean = [p.lstrip("/") for p in dict.fromkeys(paths) if p]
+    if not clean:
+        return {}
+    url = f"{SUPABASE_URL}/storage/v1/object/sign/{SUPABASE_BUCKET}"
+    r = requests.post(
+        url,
+        headers=_headers("application/json"),
+        json={"expiresIn": expires_in, "paths": clean},
+        timeout=20,
+    )
+    r.raise_for_status()
+    out = {}
+    for entry in r.json():
+        p = entry.get("path")
+        su = entry.get("signedURL") or entry.get("signedUrl")
+        if p and su:
+            if su.startswith("http://") or su.startswith("https://"):
+                out[p] = su
+            elif su.startswith("/storage/v1"):
+                out[p] = f"{SUPABASE_URL}{su}"
+            else:
+                out[p] = f"{SUPABASE_URL}/storage/v1{su if su.startswith('/') else '/' + su}"
+    return out
+
+
+def load_store() -> dict:
+    data = _load_json_object(FEEDBACK_OBJECT_PATH, {"version": 1, "updated_at": _now_iso(), "items": []})
+    if not isinstance(data.get("items"), list):
         return {"version": 1, "updated_at": _now_iso(), "items": []}
     return data
 
@@ -97,34 +215,146 @@ def load_store() -> dict:
 def save_store(data: dict) -> None:
     data["version"] = 1
     data["updated_at"] = _now_iso()
-    payload = json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8")
-    h = _headers("application/json")
-    h["x-upsert"] = "true"
-    h["cache-control"] = "max-age=0"
-    r = requests.post(_auth_object_url(), headers=h, data=payload, timeout=15)
-    r.raise_for_status()
+    _save_json_object(FEEDBACK_OBJECT_PATH, data)
+
+
+def load_catalog() -> dict:
+    data = _load_json_object(CATALOG_OBJECT_PATH, {"version": 1, "count": 0, "items": []})
+    if not isinstance(data.get("items"), list):
+        return {"version": 1, "count": 0, "items": []}
+    return data
 
 
 @app.route("/healthz", methods=["GET", "OPTIONS"])
 def healthz():
     if request.method == "OPTIONS":
         return ("", 204)
-    return jsonify({"ok": True, "ts": _now_iso()})
+    return jsonify({"ok": True, "auth_enabled": bool(SHOWCASE_PASSWORD_HASH and SESSION_SECRET), "ts": _now_iso()})
+
+
+@app.route("/api/login", methods=["POST", "OPTIONS"])
+def api_login():
+    if request.method == "OPTIONS":
+        return ("", 204)
+    if not SHOWCASE_PASSWORD_HASH or not SESSION_SECRET:
+        return jsonify({"error": "Server authentication not configured."}), 503
+
+    ip = _client_ip()
+    if not _check_bucket(_login_buckets, ip, LOGIN_LIMIT_MAX, LOGIN_LIMIT_WINDOW_S):
+        return jsonify({"error": "Too many login attempts. Please wait a few minutes."}), 429
+
+    body = request.get_json(silent=True) or {}
+    password = str(body.get("password", ""))
+    if not _verify_password(password):
+        time.sleep(0.35)
+        return jsonify({"error": "Incorrect password."}), 401
+
+    token, exp = _issue_token()
+    return jsonify({"ok": True, "token": token, "expires_at": exp})
+
+
+@app.route("/api/me", methods=["GET", "OPTIONS"])
+@require_auth
+def api_me():
+    data = _verify_token(_extract_token())
+    return jsonify({"authenticated": True, "expires_at": data["exp"]})
+
+
+@app.route("/api/catalog", methods=["GET", "OPTIONS"])
+@require_auth
+def api_catalog():
+    try:
+        cat = load_catalog()
+        items = cat.get("items", [])
+        thumb_paths = [it.get("thumb", "") for it in items if it.get("thumb")]
+        signed = _sign_paths(thumb_paths, expires_in=3600)
+        enriched = []
+        for it in items:
+            row = {
+                "slug": it.get("slug", ""),
+                "title": it.get("title", ""),
+                "viewer_title": it.get("viewer_title", it.get("title", "")),
+                "badge": it.get("badge", ""),
+                "size_tag": it.get("size_tag", ""),
+                "desc": it.get("desc", ""),
+                "specs": it.get("specs", []),
+                "version": it.get("version", ""),
+                "thumb_url": signed.get(it.get("thumb", "").lstrip("/"), ""),
+            }
+            enriched.append(row)
+        return jsonify({"count": len(enriched), "items": enriched, "expires_in": 3600})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/model-url/<slug>", methods=["GET", "OPTIONS"])
+@require_auth
+def api_model_url(slug: str):
+    if not SLUG_RE.fullmatch(slug):
+        return jsonify({"error": "Invalid asset slug."}), 400
+    try:
+        cat = load_catalog()
+        item = next((x for x in cat.get("items", []) if x.get("slug") == slug), None)
+        model_path = (item.get("model") if item else None) or f"models/{slug}.glb"
+        signed = _sign_paths([model_path], expires_in=1800)
+        url = signed.get(model_path.lstrip("/"))
+        if not url:
+            return jsonify({"error": "Model file not found in private storage."}), 404
+        return jsonify({
+            "slug": slug,
+            "title": (item.get("title") if item else slug),
+            "viewer_title": (item.get("viewer_title") if item else slug),
+            "model_url": url,
+            "version": (item.get("version") if item else ""),
+            "expires_in": 1800,
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/audit/<slug>", methods=["GET", "OPTIONS"])
+@require_auth
+def api_audit(slug: str):
+    if not SLUG_RE.fullmatch(slug):
+        return jsonify({"error": "Invalid asset slug."}), 400
+    try:
+        cat = load_catalog()
+        items = cat.get("items", [])
+        item = next((x for x in items if x.get("slug") == slug), None)
+        if not item:
+            return jsonify({"error": "Asset not found."}), 404
+        rr_paths = item.get("audit_realrefs", [])
+        sh_paths = item.get("audit_sheets", [])
+        signed = _sign_paths(rr_paths + sh_paths, expires_in=3600)
+        return jsonify({
+            "slug": slug,
+            "title": item.get("title", slug),
+            "viewer_title": item.get("viewer_title", item.get("title", slug)),
+            "audit_meta": item.get("audit_meta", ""),
+            "badge": item.get("badge", ""),
+            "size_tag": item.get("size_tag", ""),
+            "specs": item.get("specs", []),
+            "desc": item.get("desc", ""),
+            "total_assets": len(items),
+            "realrefs": [signed[p.lstrip("/")] for p in rr_paths if p.lstrip("/") in signed],
+            "sheets": [signed[p.lstrip("/")] for p in sh_paths if p.lstrip("/") in signed],
+            "expires_in": 3600,
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 
 @app.route("/api/feedback", methods=["GET", "POST", "OPTIONS"])
+@require_auth
 def feedback_collection():
-    if request.method == "OPTIONS":
-        return ("", 204)
-
     if request.method == "GET":
         try:
             return jsonify(load_store())
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 
-    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
-    if not _check_rate_limit(ip):
+    ip = _client_ip()
+    if not _check_bucket(_rate_buckets, ip, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_S):
         return jsonify({"error": "Rate limit exceeded; try again shortly."}), 429
 
     body = request.get_json(silent=True) or {}
@@ -164,7 +394,6 @@ def feedback_collection():
         try:
             store = load_store()
             store["items"].insert(0, item)
-            # Cap history at 500 entries to keep payload snappy
             store["items"] = store["items"][:500]
             save_store(store)
         except Exception as e:
@@ -174,12 +403,10 @@ def feedback_collection():
 
 
 @app.route("/api/feedback/<item_id>", methods=["PATCH", "DELETE", "OPTIONS"])
+@require_auth
 def feedback_item(item_id: str):
-    if request.method == "OPTIONS":
-        return ("", 204)
-
-    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
-    if not _check_rate_limit(ip):
+    ip = _client_ip()
+    if not _check_bucket(_rate_buckets, ip, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_S):
         return jsonify({"error": "Rate limit exceeded; try again shortly."}), 429
 
     with _write_lock:
