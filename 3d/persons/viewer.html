@@ -838,8 +838,16 @@ function startModelLoad(signedUrl) {
         $('anim-clip-tag').style.display = 'inline-block';
       }
       $('anim-bar').style.display = 'flex';
-      selectAnimClip(0);
-      mixer.update(0);
+      const clipParam = (params.get('clip') || '').toLowerCase();
+      let defaultClipIdx = animClips.findIndex(c => /idle/i.test(c.name || ''));
+      if (clipParam) {
+        const matchIdx = animClips.findIndex(c => (c.name || '').toLowerCase().includes(clipParam));
+        if (matchIdx >= 0) defaultClipIdx = matchIdx;
+      }
+      if (defaultClipIdx < 0) defaultClipIdx = 0;
+      selectAnimClip(defaultClipIdx);
+      mixer.update(0.35);
+      rootGroup.updateMatrixWorld(true);
     } else {
       mixer = null;
       activeAction = null;
