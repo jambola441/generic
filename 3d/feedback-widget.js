@@ -1,4 +1,5 @@
 (() => {
+  const FB_ENDPOINT = (window.FEEDBACK_API_PATH || "/api/feedback").replace(/\/+$/, "");
   const MODE = document.body.dataset.feedbackMode || (document.getElementById("asset-grid") ? "index" : "viewer");
   let store = { version: 1, updated_at: "", items: [] };
   let activeFilter = "open";
@@ -191,7 +192,7 @@
   async function fetchLiveStore() {
     if (!window.ShowcaseAuth || !window.ShowcaseAuth.getToken()) return store;
     try {
-      const data = await window.ShowcaseAuth.apiFetch("/api/feedback", { method: "GET" });
+      const data = await window.ShowcaseAuth.apiFetch(FB_ENDPOINT, { method: "GET" });
       if (data && Array.isArray(data.items)) {
         store = data;
       }
@@ -453,7 +454,7 @@
       submitBtn.disabled = true;
       msgEl.className = "fb-msg"; msgEl.textContent = "Saving…";
       try {
-        const res = await apiRequest("/api/feedback", {
+        const res = await apiRequest(FB_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -485,14 +486,14 @@
       btn.disabled = true;
       try {
         if (act === "toggle") {
-          const res = await apiRequest(`/api/feedback/${encodeURIComponent(id)}`, {
+          const res = await apiRequest(`${FB_ENDPOINT}/${encodeURIComponent(id)}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ status: btn.dataset.next }),
           });
           if (res.store) store = res.store;
         } else if (act === "delete") {
-          const res = await apiRequest(`/api/feedback/${encodeURIComponent(id)}`, { method: "DELETE" });
+          const res = await apiRequest(`${FB_ENDPOINT}/${encodeURIComponent(id)}`, { method: "DELETE" });
           if (res.store) store = res.store;
         }
         updateUI();
@@ -591,7 +592,7 @@
       submitBtn.disabled = true;
       msgEl.className = "fb-msg"; msgEl.textContent = "Saving…";
       try {
-        const res = await apiRequest("/api/feedback", {
+        const res = await apiRequest(FB_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -619,14 +620,14 @@
       b.disabled = true;
       try {
         if (b.dataset.act === "toggle") {
-          const res = await apiRequest(`/api/feedback/${encodeURIComponent(b.dataset.id)}`, {
+          const res = await apiRequest(`${FB_ENDPOINT}/${encodeURIComponent(b.dataset.id)}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ status: b.dataset.next }),
           });
           if (res.store) store = res.store;
         } else if (b.dataset.act === "delete") {
-          const res = await apiRequest(`/api/feedback/${encodeURIComponent(b.dataset.id)}`, { method: "DELETE" });
+          const res = await apiRequest(`${FB_ENDPOINT}/${encodeURIComponent(b.dataset.id)}`, { method: "DELETE" });
           if (res.store) store = res.store;
         }
         updateViewerUI();

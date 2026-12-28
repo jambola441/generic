@@ -21,6 +21,8 @@ SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "3d-showcase-private")
 SUPABASE_SECRET_KEY = os.environ.get("SUPABASE_SECRET_KEY", "")
 FEEDBACK_OBJECT_PATH = os.environ.get("FEEDBACK_OBJECT_PATH", "feedback.json")
 CATALOG_OBJECT_PATH = os.environ.get("CATALOG_OBJECT_PATH", "catalog.json")
+PERSONS_FEEDBACK_OBJECT_PATH = os.environ.get("PERSONS_FEEDBACK_OBJECT_PATH", "persons/feedback.json")
+PERSONS_CATALOG_OBJECT_PATH = os.environ.get("PERSONS_CATALOG_OBJECT_PATH", "persons/catalog.json")
 
 SHOWCASE_PASSWORD_HASH = os.environ.get("SHOWCASE_PASSWORD_HASH", "").strip()
 SESSION_SECRET = os.environ.get("SESSION_SECRET", "").strip()
@@ -205,21 +207,21 @@ def _sign_paths(paths: list[str], expires_in: int = 3600) -> dict[str, str]:
     return out
 
 
-def load_store() -> dict:
-    data = _load_json_object(FEEDBACK_OBJECT_PATH, {"version": 1, "updated_at": _now_iso(), "items": []})
+def load_store(obj_path: str = FEEDBACK_OBJECT_PATH) -> dict:
+    data = _load_json_object(obj_path, {"version": 1, "updated_at": _now_iso(), "items": []})
     if not isinstance(data.get("items"), list):
         return {"version": 1, "updated_at": _now_iso(), "items": []}
     return data
 
 
-def save_store(data: dict) -> None:
+def save_store(data: dict, obj_path: str = FEEDBACK_OBJECT_PATH) -> None:
     data["version"] = 1
     data["updated_at"] = _now_iso()
-    _save_json_object(FEEDBACK_OBJECT_PATH, data)
+    _save_json_object(obj_path, data)
 
 
-def load_catalog() -> dict:
-    data = _load_json_object(CATALOG_OBJECT_PATH, {"version": 1, "count": 0, "items": []})
+def load_catalog(obj_path: str = CATALOG_OBJECT_PATH) -> dict:
+    data = _load_json_object(obj_path, {"version": 1, "count": 0, "items": []})
     if not isinstance(data.get("items"), list):
         return {"version": 1, "count": 0, "items": []}
     return data
@@ -443,6 +445,201 @@ def feedback_item(item_id: str):
                     item["category"] = cat
             item["updated_at"] = _now_iso()
             save_store(store)
+            return jsonify({"item": item, "store": store})
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+
+# ---------------- Isolated /3d/persons Showcase Endpoints ----------------
+
+@app.route("/api/persons/catalog", methods=["GET", "OPTIONS"])
+@require_auth
+def api_persons_catalog():
+    try:
+        cat = load_catalog(PERSONS_CATALOG_OBJECT_PATH)
+        items = cat.get("items", [])
+        thumb_paths = [it.get("thumb", "") for it in items if it.get("thumb")]
+        signed = _sign_paths(thumb_paths, expires_in=3600)
+        enriched = []
+        for it in items:
+            row = {
+                "slug": it.get("slug", ""),
+                "title": it.get("title", ""),
+                "viewer_title": it.get("viewer_title", it.get("title", "")),
+                "badge": it.get("badge", ""),
+                "base_source": it.get("base_source", ""),
+                "size_tag": it.get("size_tag", ""),
+                "desc": it.get("desc", ""),
+                "specs": it.get("specs", []),
+                "rig": it.get("rig", ""),
+                "anims": it.get("anims", []),
+                "facs_count": it.get("facs_count", 0),
+                "version": it.get("version", ""),
+                "thumb_url": signed.get(it.get("thumb", "").lstrip("/"), ""),
+            }
+            enriched.append(row)
+        return jsonify({"count": len(enriched), "items": enriched, "expires_in": 3600})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/persons/model-url/<slug>", methods=["GET", "OPTIONS"])
+@require_auth
+def api_persons_model_url(slug: str):
+    if not SLUG_RE.fullmatch(slug):
+        return jsonify({"error": "Invalid asset slug."}), 400
+    try:
+        cat = load_catalog(PERSONS_CATALOG_OBJECT_PATH)
+        item = next((x for x in cat.get("items", []) if x.get("slug") == slug), None)
+        model_path = (item.get("model") if item else None) or f"persons/models/{slug}.glb"
+        signed = _sign_paths([model_path], expires_in=1800)
+        url = signed.get(model_path.lstrip("/"))
+        if not url:
+            return jsonify({"error": "Person model not found in private storage."}), 404
+        return jsonify({
+            "slug": slug,
+            "title": (item.get("title") if item else slug),
+            "viewer_title": (item.get("viewer_title") if item else slug),
+            "model_url": url,
+            "version": (item.get("version") if item else ""),
+            "expires_in": 1800,
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/persons/audit/<slug>", methods=["GET", "OPTIONS"])
+@require_auth
+def api_persons_audit(slug: str):
+    if not SLUG_RE.fullmatch(slug):
+        return jsonify({"error": "Invalid asset slug."}), 400
+    try:
+        cat = load_catalog(PERSONS_CATALOG_OBJECT_PATH)
+        items = cat.get("items", [])
+        item = next((x for x in items if x.get("slug") == slug), None)
+        if not item:
+            return jsonify({"error": "Person asset not found."}), 404
+        rr_paths = item.get("audit_realrefs", [])
+        sh_paths = item.get("audit_sheets", [])
+        signed = _sign_paths(rr_paths + sh_paths, expires_in=3600)
+        return jsonify({
+            "slug": slug,
+            "title": item.get("title", slug),
+            "viewer_title": item.get("viewer_title", item.get("title", slug)),
+            "audit_meta": item.get("audit_meta", ""),
+            "badge": item.get("badge", ""),
+            "base_source": item.get("base_source", ""),
+            "size_tag": item.get("size_tag", ""),
+            "specs": item.get("specs", []),
+            "desc": item.get("desc", ""),
+            "total_assets": len(items),
+            "realrefs": [signed[p.lstrip("/")] for p in rr_paths if p.lstrip("/") in signed],
+            "sheets": [signed[p.lstrip("/")] for p in sh_paths if p.lstrip("/") in signed],
+            "expires_in": 3600,
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/persons/feedback", methods=["GET", "POST", "OPTIONS"])
+@require_auth
+def persons_feedback_collection():
+    if request.method == "GET":
+        try:
+            return jsonify(load_store(PERSONS_FEEDBACK_OBJECT_PATH))
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    ip = _client_ip()
+    if not _check_bucket(_rate_buckets, ip, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_S):
+        return jsonify({"error": "Rate limit exceeded; try again shortly."}), 429
+
+    body = request.get_json(silent=True) or {}
+    note = str(body.get("note", "")).strip()
+    if not note:
+        return jsonify({"error": "Feedback note cannot be empty."}), 400
+    if len(note) > 2000:
+        return jsonify({"error": "Feedback note exceeds 2000 character limit."}), 400
+
+    asset = str(body.get("asset", "general")).strip()[:120] or "general"
+    asset_title = str(body.get("asset_title", "")).strip()[:160] or (
+        "General / All Persons" if asset == "general" else asset
+    )
+    category = str(body.get("category", "fix")).strip().lower()
+    if category not in VALID_CATEGORIES:
+        category = "fix"
+    priority = str(body.get("priority", "normal")).strip().lower()
+    if priority not in VALID_PRIORITIES:
+        priority = "normal"
+
+    now = _now_iso()
+    item = {
+        "id": f"pfb_{int(time.time())}_{secrets.token_hex(3)}",
+        "asset": asset,
+        "asset_title": asset_title,
+        "category": category,
+        "priority": priority,
+        "note": note,
+        "status": "open",
+        "created_at": now,
+        "updated_at": now,
+        "agent_reply": "",
+        "opus_seen": False,
+    }
+
+    with _write_lock:
+        try:
+            store = load_store(PERSONS_FEEDBACK_OBJECT_PATH)
+            store["items"].insert(0, item)
+            store["items"] = store["items"][:500]
+            save_store(store, PERSONS_FEEDBACK_OBJECT_PATH)
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    return jsonify({"item": item, "store": store}), 201
+
+
+@app.route("/api/persons/feedback/<item_id>", methods=["PATCH", "DELETE", "OPTIONS"])
+@require_auth
+def persons_feedback_item(item_id: str):
+    ip = _client_ip()
+    if not _check_bucket(_rate_buckets, ip, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_S):
+        return jsonify({"error": "Rate limit exceeded; try again shortly."}), 429
+
+    with _write_lock:
+        try:
+            store = load_store(PERSONS_FEEDBACK_OBJECT_PATH)
+            items = store["items"]
+            idx = next((i for i, x in enumerate(items) if x.get("id") == item_id), None)
+            if idx is None:
+                return jsonify({"error": "Feedback item not found."}), 404
+
+            if request.method == "DELETE":
+                removed = items.pop(idx)
+                save_store(store, PERSONS_FEEDBACK_OBJECT_PATH)
+                return jsonify({"deleted": removed["id"], "store": store})
+
+            body = request.get_json(silent=True) or {}
+            item = items[idx]
+            if "note" in body:
+                new_note = str(body["note"]).strip()
+                if not new_note or len(new_note) > 2000:
+                    return jsonify({"error": "Invalid note length."}), 400
+                item["note"] = new_note
+            if "status" in body:
+                st = str(body["status"]).strip().lower()
+                if st in VALID_STATUSES:
+                    item["status"] = st
+            if "priority" in body:
+                pr = str(body["priority"]).strip().lower()
+                if pr in VALID_PRIORITIES:
+                    item["priority"] = pr
+            if "category" in body:
+                cat = str(body["category"]).strip().lower()
+                if cat in VALID_CATEGORIES:
+                    item["category"] = cat
+            item["updated_at"] = _now_iso()
+            save_store(store, PERSONS_FEEDBACK_OBJECT_PATH)
             return jsonify({"item": item, "store": store})
         except Exception as e:
             return jsonify({"error": str(e)}), 500

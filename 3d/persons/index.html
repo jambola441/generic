@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D Persons · generic.tech</title>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    :root {
+      --bg: #0c0e13;
+      --surface: #141821;
+      --surface-2: #1c2230;
+      --border: #262e40;
+      --text: #eef2f8;
+      --muted: #98a4b8;
+      --accent: #f6c445;
+      --accent-ink: #111318;
+      --teal: #4de2c8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    .hidden { display: none !important; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 14, 19, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 0 20px; }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 60px; gap: 12px; flex-wrap: wrap; padding: 8px 0;
+    }
+    .wordmark {
+      color: var(--text); text-decoration: none; font-weight: 700;
+      font-size: 18px; letter-spacing: -0.02em;
+    }
+    .wordmark span { color: var(--accent); }
+    .nav-link {
+      color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600;
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+    }
+    .nav-link:hover { color: var(--text); border-color: #3a4661; }
+    .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px; font-weight: 600; color: var(--teal);
+      background: rgba(77, 226, 200, 0.10);
+      border: 1px solid rgba(77, 226, 200, 0.28);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .logout-btn {
+      background: #1c2230; color: #b7c3d6; border: 1px solid #323d54;
+      padding: 5px 11px; border-radius: 999px; font: 600 12px/1.2 inherit;
+      cursor: pointer;
+    }
+    .logout-btn:hover { color: #fff; border-color: #f6c445; }
+    header.hero { padding: 34px 0 18px; }
+    header.hero h1 {
+      margin: 0 0 8px; font-size: clamp(26px, 4vw, 38px);
+      letter-spacing: -0.03em; line-height: 1.12;
+    }
+    header.hero p {
+      margin: 0 0 16px; color: var(--muted); font-size: 15px; max-width: 720px; line-height: 1.5;
+    }
+    .search-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .search-input {
+      flex: 1; min-width: 220px; max-width: 420px;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; font-size: 14px;
+    }
+    .search-input:focus { outline: none; border-color: var(--accent); }
+    .search-meta { font-size: 12.5px; color: var(--muted); }
+    .loading-banner {
+      padding: 48px 20px; text-align: center; color: var(--muted); font-size: 15px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+      padding: 12px 0 64px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: #3a4661; }
+    .thumb-link {
+      display: block; position: relative; aspect-ratio: 4 / 3;
+      background: #e6e8eb; overflow: hidden;
+    }
+    .thumb-link img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.25s ease;
+    }
+    .card:hover .thumb-link img { transform: scale(1.03); }
+    .badge {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(12, 14, 19, 0.84); color: var(--accent);
+      border: 1px solid rgba(246, 196, 69, 0.35);
+      backdrop-filter: blur(8px);
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+    }
+    .base-tag {
+      position: absolute; top: 10px; right: 10px;
+      background: rgba(12, 14, 19, 0.84); color: var(--teal);
+      border: 1px solid rgba(77, 226, 200, 0.32);
+      backdrop-filter: blur(8px);
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+    }
+    .size-tag {
+      position: absolute; bottom: 10px; right: 10px;
+      background: rgba(12, 14, 19, 0.78); color: #dce4f2;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+    }
+    .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+    .desc { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+    .specs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .specs span {
+      font-size: 11.5px; color: #c8d2e3;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 3px 8px; border-radius: 6px;
+    }
+    .actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+    .btn {
+      flex: 1; text-align: center; text-decoration: none;
+      font-size: 13.5px; font-weight: 700; padding: 10px 12px;
+      border-radius: 9px; transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-sec {
+      background: var(--surface-2); color: #dce6f5;
+      border: 1px solid #323d54; flex: 0 0 auto; padding: 10px 14px;
+    }
+    .btn-sec:hover { background: #242d40; }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 0 36px; color: var(--muted); font-size: 12.5px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+  </style>
+</head>
+<body data-feedback-mode="index">
+  <div id="app-shell" class="hidden">
+    <div class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="wordmark" href="../index.html">generic<span>.tech</span> / 3d / persons</a>
+        <div class="top-right" id="topbar-right">
+          <a class="nav-link" href="../index.html">← All 3D Assets</a>
+          <span class="pill" id="asset-count-pill">Loading…</span>
+          <button class="logout-btn" id="btn-logout" type="button">🔒 Lock</button>
+        </div>
+      </div>
+    </div>
+
+    <header class="hero">
+      <div class="wrap">
+        <h1>Rigged 3D Human Showcase</h1>
+        <p>Pre-rigged photoreal NYC subway commuter characters (MPFB2 parametric &amp; MetaPerson hybrid bases) with layered Blender PBR wardrobes, deform skeletons, FACS morphs, and live Three.js Idle/Walk animation clips. Verified side-by-side via multi-angle Cycles &amp; Opus 5.6 blind QA.</p>
+        <div class="search-bar">
+          <input class="search-input" id="asset-search" type="search" placeholder="Filter characters by name, rig, base source, or wardrobe…">
+          <span class="search-meta" id="search-meta"></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="loading-banner" id="loading-banner">Loading private persons catalog &amp; signing thumbnails…</div>
+      <section class="grid" id="asset-grid"></section>
+      <footer>
+        <span>Private Rigged 3D Persons · Signed Supabase Storage · Three.js AgX + AnimationMixer</span>
+        <a href="../index.html">← Back to generic.tech/3d</a>
+      </footer>
+    </main>
+  </div>
+
+  <script>window.FEEDBACK_API_PATH = "/api/persons/feedback";</script>
+  <script src="../auth.js"></script>
+  <script src="../feedback-widget.js"></script>
+  <script>
+    (() => {
+      const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      let allItems = [];
+
+      function renderCards(items) {
+        const grid = document.getElementById("asset-grid");
+        if (!items.length) {
+          grid.innerHTML = `<div class="loading-banner" style="grid-column:1/-1;">No characters published yet — pilot shootout incoming.</div>`;
+        } else {
+          grid.innerHTML = items.map(it => {
+            const viewerHref = `viewer.html?slug=${encodeURIComponent(it.slug)}&title=${encodeURIComponent(it.viewer_title || it.title)}`;
+            const auditHref = `audit.html?slug=${encodeURIComponent(it.slug)}`;
+            return `
+              <article class="card" data-slug="${esc(it.slug)}">
+                <a class="thumb-link" href="${viewerHref}">
+                  <img src="${esc(it.thumb_url)}" alt="${esc(it.title)}" loading="lazy">
+                  ${it.badge ? `<span class="badge">${esc(it.badge)}</span>` : ""}
+                  ${it.base_source ? `<span class="base-tag">${esc(it.base_source)}</span>` : ""}
+                  ${it.size_tag ? `<span class="size-tag">${esc(it.size_tag)}</span>` : ""}
+                </a>
+                <div class="body">
+                  <h2 class="title">${esc(it.title)}</h2>
+                  <p class="desc">${esc(it.desc)}</p>
+                  <div class="specs">
+                    ${(it.specs || []).map(s => `<span>${esc(s)}</span>`).join("")}
+                  </div>
+                  <div class="actions">
+                    <a class="btn btn-primary" href="${viewerHref}">Open 3D Viewer</a>
+                    <a class="btn btn-sec" href="${auditHref}">Audit</a>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join("");
+        }
+
+        document.getElementById("search-meta").textContent =
+          items.length === allItems.length ? `${allItems.length} persons` : `Showing ${items.length} of ${allItems.length}`;
+        window.dispatchEvent(new CustomEvent("showcase:catalog-ready", { detail: { items: allItems } }));
+      }
+
+      async function loadCatalog() {
+        const shell = document.getElementById("app-shell");
+        const banner = document.getElementById("loading-banner");
+        shell.classList.remove("hidden");
+        banner.style.display = "block";
+        banner.textContent = "Loading private persons catalog & signing thumbnails…";
+
+        try {
+          const data = await window.ShowcaseAuth.apiFetch(
+            "/api/persons/catalog",
+            { method: "GET" },
+            (msg) => { banner.textContent = msg; }
+          );
+          allItems = data.items || [];
+          document.getElementById("asset-count-pill").textContent = `${allItems.length} Rigged Persons`;
+          banner.style.display = "none";
+          renderCards(allItems);
+        } catch (err) {
+          if (err && err.status === 401) {
+            shell.classList.add("hidden");
+            window.ShowcaseAuth.showLoginGate(() => loadCatalog());
+            return;
+          }
+          banner.textContent = `Error loading persons catalog: ${err.message || err}`;
+        }
+      }
+
+      document.getElementById("btn-logout").addEventListener("click", () => window.ShowcaseAuth.logout());
+      document.getElementById("asset-search").addEventListener("input", (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        if (!q) return renderCards(allItems);
+        renderCards(allItems.filter(it =>
+          (it.title + " " + it.slug + " " + it.badge + " " + it.base_source + " " + it.desc + " " + (it.specs || []).join(" ")).toLowerCase().includes(q)
+        ));
+      });
+
+      window.ShowcaseAuth.requireAuth(() => loadCatalog());
+    })();
+  </script>
+</body>
+</html>
