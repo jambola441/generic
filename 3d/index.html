@@ -219,10 +219,24 @@
       let activeFilter = "all";
       let searchQuery = "";
 
+      function parsedDim(it) {
+        if (typeof it.max_dim_m === "number") return it.max_dim_m;
+        const specTxt = (it.specs || []).join(" ");
+        const m3 = specTxt.match(/(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)\s*m\b/i);
+        if (m3) return Math.max(parseFloat(m3[1]), parseFloat(m3[2]), parseFloat(m3[3]));
+        const m1 = specTxt.match(/(\d+(?:\.\d+)?)\s*m\b/i);
+        if (m1) return parseFloat(m1[1]);
+        const ft = specTxt.match(/(\d+(?:\.\d+)?)\s*ft\b/i);
+        if (ft) return parseFloat(ft[1]) * 0.3048;
+        return null;
+      }
+
       function isAtomic(it) {
         if (it.scale_class === "atomic") return true;
         if (it.scale_class === "monolith") return false;
-        return typeof it.max_dim_m === "number" ? it.max_dim_m <= 2.65 : true;
+        const d = parsedDim(it);
+        if (d !== null) return d <= 2.65;
+        return true;
       }
 
       function isVerified(it) {
@@ -231,9 +245,8 @@
 
       function fmtScaleTag(it) {
         const atomic = isAtomic(it);
-        const dim = typeof it.max_dim_m === "number"
-          ? (it.max_dim_m >= 10 ? `${Math.round(it.max_dim_m)}m` : `${it.max_dim_m.toFixed(2)}m`)
-          : "";
+        const d = parsedDim(it);
+        const dim = d !== null ? (d >= 10 ? `${Math.round(d)}m` : `${d.toFixed(2)}m`) : "";
         const label = atomic ? (dim ? `Atomic · ${dim}` : "Atomic ≤ 2.6m") : (dim ? `Monolith · ${dim}` : "Monolith");
         return `<span class="scale-tag${atomic ? "" : " monolith"}">${esc(label)}</span>`;
       }
