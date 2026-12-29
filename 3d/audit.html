@@ -15,9 +15,17 @@
     .content { max-width:1440px; margin:0 auto; }
     h2 { margin:24px 0 10px; font-size:17px; color:#f6c445; }
     img { width:100%; height:auto; border-radius:10px; border:1px solid #262e40; display:block; }
-    .ref-grid { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; }
-    .ref-grid a { flex:1 1 280px; max-width:100%; }
-    .ref-grid img { max-height:640px; width:auto; max-width:100%; object-fit:contain; background:#141821; }
+    .ref-grid { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; }
+    .ref-card { flex:1 1 300px; max-width:460px; background:#141821; border:1px solid #262e40; border-radius:10px; overflow:hidden; }
+    .ref-card a.ref-img-link { display:block; }
+    .ref-card img { max-height:460px; width:100%; object-fit:contain; background:#0f131b; border:none; border-radius:0; }
+    .ref-cap { padding:10px 12px; font-size:12.5px; line-height:1.45; color:#c8d3e6; border-top:1px solid #232b3b; }
+    .ref-role { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.02em; padding:2px 8px; border-radius:999px; margin-bottom:6px; background:#232c40; color:#dce6f5; }
+    .ref-role.comp { background:#452c13; color:#ffd08a; border:1px solid #7d4f1d; }
+    .ref-role.loc { background:#1f3042; color:#9bd0ff; border:1px solid #35587a; }
+    .ref-role.mta { background:#173527; color:#8ef0b8; border:1px solid #296348; }
+    .ref-credit { color:#8f9db3; font-size:11.5px; margin-top:4px; }
+    .ref-credit a { color:#9dc1ff; text-decoration:underline; }
     .status { max-width:1440px; margin:40px auto; text-align:center; color:#98a4b8; font-size:15px; }
   </style>
 </head>
@@ -65,21 +73,44 @@
           document.getElementById("a-back-btn").textContent = `← All ${data.total_assets || ""} Assets`;
 
           let html = "";
-          if (data.realrefs && data.realrefs.length) {
-            const hdr = data.realrefs.length > 1
-              ? `Ground-Truth Real Reference Photos (${data.realrefs.length})`
-              : "Ground-Truth Real Reference Photo";
+          const refItems = (data.realref_items && data.realref_items.length)
+            ? data.realref_items
+            : (data.realrefs || []).map(u => ({ url: u }));
+          if (refItems.length) {
+            const hasComp = refItems.some(r => /comparison/i.test(r.role || ""));
+            const hdr = hasComp
+              ? `Open-Licensed Reference &amp; Comparison Photos (${refItems.length})`
+              : (refItems.length > 1 ? `Open-Licensed Reference Photos (${refItems.length})` : "Open-Licensed Reference Photo");
             html += `<h2>${hdr}</h2><div class="ref-grid">` +
-              data.realrefs.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" alt="${esc(slug)} real reference"></a>`).join("") +
+              refItems.map((r, i) => {
+                const role = r.role || "";
+                const roleCls = /comparison/i.test(role) ? "comp" : (/location|area/i.test(role) ? "loc" : (/mta/i.test(role) ? "mta" : ""));
+                const alt = [role, r.source, r.caption].filter(Boolean).join(" — ") || `${slug} reference photo ${i + 1}`;
+                const creditParts = [];
+                if (r.author) creditParts.push(esc(r.author));
+                if (r.license) creditParts.push(esc(r.license));
+                if (r.cropped) creditParts.push("cropped");
+                const srcLink = r.page_url ? ` · <a href="${esc(r.page_url)}" target="_blank" rel="noopener">Source</a>` : "";
+                const hasMeta = Boolean(role || r.caption || r.source || creditParts.length || r.page_url);
+                const capHtml = hasMeta
+                  ? `<figcaption class="ref-cap">` +
+                    (role ? `<div><span class="ref-role ${roleCls}">${esc(role)}</span></div>` : "") +
+                    (r.source ? `<div><strong>${esc(r.source)}</strong></div>` : "") +
+                    (r.caption ? `<div>${esc(r.caption)}</div>` : "") +
+                    ((creditParts.length || srcLink) ? `<div class="ref-credit">${creditParts.join(" · ")}${srcLink}</div>` : "") +
+                    `</figcaption>`
+                  : "";
+                return `<figure class="ref-card" style="margin:0;"><a class="ref-img-link" href="${esc(r.url)}" target="_blank" rel="noopener"><img src="${esc(r.url)}" loading="lazy" alt="${esc(alt)}"></a>${capHtml}</figure>`;
+              }).join("") +
               `</div>`;
           }
           if (data.sheets && data.sheets[0]) {
-            html += `<h2>Sheet 1 &mdash; 6 Orthographic Elevations (Ref vs Cycles Metal Lit)</h2>
-              <a href="${esc(data.sheets[0])}" target="_blank" rel="noopener"><img src="${esc(data.sheets[0])}" loading="lazy"></a>`;
+            html += `<h2>Sheet 1 &mdash; Orthographic Views &amp; Section Cutaways</h2>
+              <a href="${esc(data.sheets[0])}" target="_blank" rel="noopener"><img src="${esc(data.sheets[0])}" loading="lazy" alt="${esc(slug)} sheet 1"></a>`;
           }
           if (data.sheets && data.sheets[1]) {
-            html += `<h2>Sheet 2 &mdash; Front/Rear 3/4 Heroes, Macro Details &amp; Clay Topology</h2>
-              <a href="${esc(data.sheets[1])}" target="_blank" rel="noopener"><img src="${esc(data.sheets[1])}" loading="lazy"></a>`;
+            html += `<h2>Sheet 2 &mdash; 3/4 Heroes, Detail Macros &amp; Reference Credits</h2>
+              <a href="${esc(data.sheets[1])}" target="_blank" rel="noopener"><img src="${esc(data.sheets[1])}" loading="lazy" alt="${esc(slug)} sheet 2"></a>`;
           }
           document.getElementById("a-content").innerHTML = html;
           statusEl.classList.add("hidden");

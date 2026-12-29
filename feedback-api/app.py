@@ -328,8 +328,26 @@ def api_audit(slug: str):
         if not item:
             return jsonify({"error": "Asset not found."}), 404
         rr_paths = item.get("audit_realrefs", [])
+        rr_meta = item.get("audit_realref_meta", [])
         sh_paths = item.get("audit_sheets", [])
         signed = _sign_paths(rr_paths + sh_paths, expires_in=3600)
+        realrefs_signed = [signed[p.lstrip("/")] for p in rr_paths if p.lstrip("/") in signed]
+        realref_items = []
+        for idx, p in enumerate(rr_paths):
+            sp = signed.get(p.lstrip("/"))
+            if not sp:
+                continue
+            m = rr_meta[idx] if isinstance(rr_meta, list) and idx < len(rr_meta) and isinstance(rr_meta[idx], dict) else {}
+            realref_items.append({
+                "url": sp,
+                "role": m.get("role", ""),
+                "caption": m.get("caption", ""),
+                "source": m.get("source", ""),
+                "author": m.get("author", ""),
+                "license": m.get("license", ""),
+                "page_url": m.get("page_url", ""),
+                "cropped": bool(m.get("cropped", False)),
+            })
         return jsonify({
             "slug": slug,
             "title": item.get("title", slug),
@@ -340,7 +358,8 @@ def api_audit(slug: str):
             "specs": item.get("specs", []),
             "desc": item.get("desc", ""),
             "total_assets": len(items),
-            "realrefs": [signed[p.lstrip("/")] for p in rr_paths if p.lstrip("/") in signed],
+            "realrefs": realrefs_signed,
+            "realref_items": realref_items,
             "sheets": [signed[p.lstrip("/")] for p in sh_paths if p.lstrip("/") in signed],
             "expires_in": 3600,
         })
