@@ -66,6 +66,33 @@
     .search-bar {
       display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
     }
+    .filter-pills {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px;
+    }
+    .filter-pill {
+      background: var(--surface); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 13px; font: 600 12.5px/1.2 inherit;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .filter-pill:hover { color: var(--text); border-color: #465472; }
+    .filter-pill.active {
+      background: rgba(246, 196, 69, 0.15); color: var(--accent);
+      border-color: rgba(246, 196, 69, 0.55);
+    }
+    .filter-pill.active-teal {
+      background: rgba(77, 226, 200, 0.14); color: var(--teal);
+      border-color: rgba(77, 226, 200, 0.52);
+    }
+    .scale-tag {
+      position: absolute; bottom: 10px; left: 10px;
+      background: rgba(12, 14, 19, 0.80); color: var(--teal);
+      border: 1px solid rgba(77, 226, 200, 0.32);
+      font-size: 10.5px; font-weight: 700; padding: 3px 7px; border-radius: 6px;
+    }
+    .scale-tag.monolith {
+      color: #b7c3d6; border-color: rgba(152, 164, 184, 0.28);
+    }
     .search-input {
       flex: 1; min-width: 220px; max-width: 420px;
       background: var(--surface); color: var(--text);
@@ -164,6 +191,12 @@
           <input class="search-input" id="asset-search" type="search" placeholder="Filter assets by title, slug, year, or builder…">
           <span class="search-meta" id="search-meta"></span>
         </div>
+        <div class="filter-pills" id="filter-pills" role="group" aria-label="Scale and QA filters">
+          <button class="filter-pill active" data-filter="all" type="button">All</button>
+          <button class="filter-pill" data-filter="atomic" type="button">Atomic ≤ 2.6m</button>
+          <button class="filter-pill" data-filter="monolith" type="button">Legacy Monoliths</button>
+          <button class="filter-pill" data-filter="verified" type="button">Verified Only</button>
+        </div>
       </div>
     </header>
 
@@ -183,6 +216,58 @@
     (() => {
       const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       let allItems = [];
+      let activeFilter = "all";
+      let searchQuery = "";
+
+      function isAtomic(it) {
+        if (it.scale_class === "atomic") return true;
+        if (it.scale_class === "monolith") return false;
+        return typeof it.max_dim_m === "number" ? it.max_dim_m <= 2.65 : true;
+      }
+
+      function isVerified(it) {
+        return /verified/i.test(it.badge || "");
+      }
+
+      function fmtScaleTag(it) {
+        const atomic = isAtomic(it);
+        const dim = typeof it.max_dim_m === "number"
+          ? (it.max_dim_m >= 10 ? `${Math.round(it.max_dim_m)}m` : `${it.max_dim_m.toFixed(2)}m`)
+          : "";
+        const label = atomic ? (dim ? `Atomic · ${dim}` : "Atomic ≤ 2.6m") : (dim ? `Monolith · ${dim}` : "Monolith");
+        return `<span class="scale-tag${atomic ? "" : " monolith"}">${esc(label)}</span>`;
+      }
+
+      function updateFilterCounts() {
+        const atomicN = allItems.filter(isAtomic).length;
+        const monoN = allItems.length - atomicN;
+        const verN = allItems.filter(isVerified).length;
+        const labels = {
+          all: `All (${allItems.length})`,
+          atomic: `Atomic ≤ 2.6m (${atomicN})`,
+          monolith: `Legacy Monoliths (${monoN})`,
+          verified: `Verified (${verN})`,
+        };
+        document.querySelectorAll("#filter-pills .filter-pill").forEach(btn => {
+          const k = btn.dataset.filter;
+          if (labels[k]) btn.textContent = labels[k];
+          btn.classList.remove("active", "active-teal");
+          if (k === activeFilter) btn.classList.add(k === "atomic" ? "active-teal" : "active");
+        });
+      }
+
+      function applyFilters() {
+        let filtered = allItems;
+        if (activeFilter === "atomic") filtered = filtered.filter(isAtomic);
+        else if (activeFilter === "monolith") filtered = filtered.filter(it => !isAtomic(it));
+        else if (activeFilter === "verified") filtered = filtered.filter(isVerified);
+        if (searchQuery) {
+          filtered = filtered.filter(it =>
+            (it.title + " " + it.slug + " " + it.badge + " " + it.desc + " " + (it.scale_class || "")).toLowerCase().includes(searchQuery)
+          );
+        }
+        renderCards(filtered);
+      }
 
       function renderCards(items) {
         const grid = document.getElementById("asset-grid");
@@ -194,6 +279,7 @@
               <a class="thumb-link" href="${viewerHref}">
                 <img src="${esc(it.thumb_url)}" alt="${esc(it.title)}" loading="lazy">
                 ${it.badge ? `<span class="badge">${esc(it.badge)}</span>` : ""}
+                ${fmtScaleTag(it)}
                 ${it.size_tag ? `<span class="size-tag">${esc(it.size_tag)}</span>` : ""}
               </a>
               <div class="body">
@@ -232,7 +318,8 @@
           allItems = data.items || [];
           document.getElementById("asset-count-pill").textContent = `${allItems.length} Curated PBR Assets`;
           banner.style.display = "none";
-          renderCards(allItems);
+          updateFilterCounts();
+          applyFilters();
         } catch (err) {
           if (err && err.status === 401) {
             shell.classList.add("hidden");
@@ -244,12 +331,16 @@
       }
 
       document.getElementById("btn-logout").addEventListener("click", () => window.ShowcaseAuth.logout());
+      document.getElementById("filter-pills").addEventListener("click", (e) => {
+        const btn = e.target.closest(".filter-pill");
+        if (!btn) return;
+        activeFilter = btn.dataset.filter || "all";
+        updateFilterCounts();
+        applyFilters();
+      });
       document.getElementById("asset-search").addEventListener("input", (e) => {
-        const q = e.target.value.trim().toLowerCase();
-        if (!q) return renderCards(allItems);
-        renderCards(allItems.filter(it =>
-          (it.title + " " + it.slug + " " + it.badge + " " + it.desc).toLowerCase().includes(q)
-        ));
+        searchQuery = e.target.value.trim().toLowerCase();
+        applyFilters();
       });
 
       window.ShowcaseAuth.requireAuth(() => loadCatalog());
