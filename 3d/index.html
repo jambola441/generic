@@ -93,6 +93,47 @@
     .scale-tag.monolith {
       color: #b7c3d6; border-color: rgba(152, 164, 184, 0.28);
     }
+    .atom-progress {
+      margin: 16px 0 14px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .atom-progress-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .atom-progress-title {
+      font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: -0.01em;
+    }
+    .atom-progress-stat {
+      font-size: 12.5px; font-weight: 600; color: var(--teal);
+    }
+    .atom-bar-track {
+      width: 100%; height: 9px; background: var(--surface-2);
+      border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
+    }
+    .atom-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--teal), var(--accent));
+      border-radius: 999px; transition: width 0.35s ease;
+    }
+    .atom-boms {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;
+    }
+    .bom-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 10px; font-size: 11.5px; color: #c8d2e3;
+      cursor: pointer; transition: border-color 0.15s ease;
+    }
+    .bom-chip:hover { border-color: var(--teal); color: var(--text); }
+    .bom-chip.active { border-color: var(--teal); background: rgba(77, 226, 200, 0.12); color: var(--teal); }
+    .bom-mini-bar {
+      width: 48px; height: 5px; background: #0c0e13; border-radius: 999px; overflow: hidden;
+    }
+    .bom-mini-fill { height: 100%; background: var(--teal); border-radius: 999px; }
     .search-input {
       flex: 1; min-width: 220px; max-width: 420px;
       background: var(--surface); color: var(--text);
@@ -187,6 +228,14 @@
       <div class="wrap">
         <h1>Interactive 3D Asset Showcase</h1>
         <p>Watertight glTF 2.0 PBR models stored in private Supabase Storage, verified side-by-side against ground-truth references. Tap any asset to orbit, zoom, inspect PBR channels, or view the reference audit.</p>
+        <div class="atom-progress" id="atom-progress">
+          <div class="atom-progress-head">
+            <span class="atom-progress-title">Legacy Monolith Atomicization Progress</span>
+            <span class="atom-progress-stat" id="atom-progress-stat">Loading…</span>
+          </div>
+          <div class="atom-bar-track"><div class="atom-bar-fill" id="atom-bar-fill"></div></div>
+          <div class="atom-boms" id="atom-boms"></div>
+        </div>
         <div class="search-bar">
           <input class="search-input" id="asset-search" type="search" placeholder="Filter assets by title, slug, year, or builder…">
           <span class="search-meta" id="search-meta"></span>
@@ -217,6 +266,8 @@
       const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       let allItems = [];
       let activeFilter = "all";
+      let activeBomId = null;
+      let atomInfo = null;
       let searchQuery = "";
 
       function parsedDim(it) {
@@ -269,9 +320,34 @@
         });
       }
 
+      function renderAtomProgress() {
+        const statEl = document.getElementById("atom-progress-stat");
+        const fillEl = document.getElementById("atom-bar-fill");
+        const bomsEl = document.getElementById("atom-boms");
+        const monoTotal = (atomInfo && typeof atomInfo.total_monoliths === "number")
+          ? atomInfo.total_monoliths
+          : allItems.filter(it => !isAtomic(it)).length;
+        const fullyDone = (atomInfo && typeof atomInfo.fully_atomicized === "number") ? atomInfo.fully_atomicized : 0;
+        const pct = monoTotal > 0 ? (fullyDone / monoTotal) * 100 : 0;
+        const boms = (atomInfo && Array.isArray(atomInfo.boms)) ? atomInfo.boms : [];
+        const inProg = boms.filter(b => !b.fully_atomicized).length;
+        statEl.textContent = `${fullyDone} / ${monoTotal} monoliths fully atomicized (${pct.toFixed(1)}%)${inProg ? ` · ${inProg} BOM${inProg > 1 ? "s" : ""} in progress` : ""}`;
+        fillEl.style.width = `${Math.max(pct, fullyDone > 0 ? 1.5 : 0)}%`;
+        bomsEl.innerHTML = boms.map(b => {
+          const bpct = b.total_parts > 0 ? Math.min(100, (b.done_parts / b.total_parts) * 100) : 0;
+          const cntTxt = b.total_parts > 0 ? `${b.done_parts}/${b.total_parts} parts` : `${b.done_parts} built · BOM drafting`;
+          const cls = activeBomId === b.parent_id ? "bom-chip active" : "bom-chip";
+          return `<button type="button" class="${cls}" data-bom="${esc(b.parent_id)}"><span>${esc(b.parent_title)}: <strong>${esc(cntTxt)}</strong></span><span class="bom-mini-bar"><span class="bom-mini-fill" style="width:${bpct.toFixed(1)}%"></span></span></button>`;
+        }).join("");
+      }
+
       function applyFilters() {
         let filtered = allItems;
-        if (activeFilter === "atomic") filtered = filtered.filter(isAtomic);
+        if (activeBomId && atomInfo && Array.isArray(atomInfo.boms)) {
+          const b = atomInfo.boms.find(x => x.parent_id === activeBomId);
+          const slugSet = new Set((b && b.slugs) || []);
+          filtered = filtered.filter(it => slugSet.has(it.slug));
+        } else if (activeFilter === "atomic") filtered = filtered.filter(isAtomic);
         else if (activeFilter === "monolith") filtered = filtered.filter(it => !isAtomic(it));
         else if (activeFilter === "verified") filtered = filtered.filter(isVerified);
         if (searchQuery) {
@@ -329,8 +405,10 @@
             (msg) => { banner.textContent = msg; }
           );
           allItems = data.items || [];
+          atomInfo = data.atomicization || null;
           document.getElementById("asset-count-pill").textContent = `${allItems.length} Curated PBR Assets`;
           banner.style.display = "none";
+          renderAtomProgress();
           updateFilterCounts();
           applyFilters();
         } catch (err) {
@@ -347,8 +425,18 @@
       document.getElementById("filter-pills").addEventListener("click", (e) => {
         const btn = e.target.closest(".filter-pill");
         if (!btn) return;
+        activeBomId = null;
         activeFilter = btn.dataset.filter || "all";
+        renderAtomProgress();
         updateFilterCounts();
+        applyFilters();
+      });
+      document.getElementById("atom-boms").addEventListener("click", (e) => {
+        const btn = e.target.closest(".bom-chip");
+        if (!btn) return;
+        const id = btn.dataset.bom;
+        activeBomId = activeBomId === id ? null : id;
+        renderAtomProgress();
         applyFilters();
       });
       document.getElementById("asset-search").addEventListener("input", (e) => {

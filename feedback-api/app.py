@@ -286,7 +286,7 @@ def api_catalog():
                 "thumb_url": signed.get(it.get("thumb", "").lstrip("/"), ""),
             }
             enriched.append(row)
-        return jsonify({"count": len(enriched), "items": enriched, "expires_in": 3600})
+        return jsonify({"count": len(enriched), "items": enriched, "atomicization": cat.get("atomicization"), "expires_in": 3600})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
@@ -482,7 +482,7 @@ def api_persons_catalog():
                 "thumb_url": signed.get(it.get("thumb", "").lstrip("/"), ""),
             }
             enriched.append(row)
-        return jsonify({"count": len(enriched), "items": enriched, "expires_in": 3600})
+        return jsonify({"count": len(enriched), "items": enriched, "atomicization": cat.get("atomicization"), "expires_in": 3600})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
