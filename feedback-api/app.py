@@ -186,24 +186,26 @@ def _sign_paths(paths: list[str], expires_in: int = 3600) -> dict[str, str]:
     if not clean:
         return {}
     url = f"{SUPABASE_URL}/storage/v1/object/sign/{SUPABASE_BUCKET}"
-    r = requests.post(
-        url,
-        headers=_headers("application/json"),
-        json={"expiresIn": expires_in, "paths": clean},
-        timeout=20,
-    )
-    r.raise_for_status()
     out = {}
-    for entry in r.json():
-        p = entry.get("path")
-        su = entry.get("signedURL") or entry.get("signedUrl")
-        if p and su:
-            if su.startswith("http://") or su.startswith("https://"):
-                out[p] = su
-            elif su.startswith("/storage/v1"):
-                out[p] = f"{SUPABASE_URL}{su}"
-            else:
-                out[p] = f"{SUPABASE_URL}/storage/v1{su if su.startswith('/') else '/' + su}"
+    for i in range(0, len(clean), 100):
+        chunk = clean[i:i + 100]
+        r = requests.post(
+            url,
+            headers=_headers("application/json"),
+            json={"expiresIn": expires_in, "paths": chunk},
+            timeout=25,
+        )
+        r.raise_for_status()
+        for entry in r.json():
+            p = entry.get("path")
+            su = entry.get("signedURL") or entry.get("signedUrl")
+            if p and su:
+                if su.startswith("http://") or su.startswith("https://"):
+                    out[p] = su
+                elif su.startswith("/storage/v1"):
+                    out[p] = f"{SUPABASE_URL}{su}"
+                else:
+                    out[p] = f"{SUPABASE_URL}/storage/v1{su if su.startswith('/') else '/' + su}"
     return out
 
 
@@ -363,6 +365,45 @@ def api_audit(slug: str):
             "sheets": [signed[p.lstrip("/")] for p in sh_paths if p.lstrip("/") in signed],
             "expires_in": 3600,
         })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/assembly/<name>", methods=["GET", "OPTIONS"])
+@require_auth
+def api_assembly(name: str):
+    if not SLUG_RE.fullmatch(name):
+        return jsonify({"error": "Invalid assembly name."}), 400
+    try:
+        manifest = _load_json_object(f"assemblies/{name}_assembly.json", {})
+        if not manifest or not isinstance(manifest.get("parts"), list):
+            return jsonify({"error": "Assembly manifest not found."}), 404
+        cat = load_catalog()
+        by_slug = {it.get("slug"): it for it in cat.get("items", []) if it.get("slug")}
+        paths = []
+        for p in manifest["parts"]:
+            slug = p.get("slug", "")
+            it = by_slug.get(slug, {})
+            mp = (it.get("model") or f"models/{slug}.glb").lstrip("/")
+            p["_model_path"] = mp
+            paths.append(mp)
+        signed = _sign_paths(paths, expires_in=3600)
+        enriched_parts = []
+        for p in manifest["parts"]:
+            slug = p.get("slug", "")
+            it = by_slug.get(slug, {})
+            mp = p.pop("_model_path", f"models/{slug}.glb")
+            row = dict(p)
+            row["title"] = it.get("title", slug)
+            row["viewer_title"] = it.get("viewer_title", row["title"])
+            row["badge"] = it.get("badge", "")
+            row["size_tag"] = it.get("size_tag", "")
+            row["model_url"] = signed.get(mp, "")
+            enriched_parts.append(row)
+        out = dict(manifest)
+        out["parts"] = enriched_parts
+        out["expires_in"] = 3600
+        return jsonify(out)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 

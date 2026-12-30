@@ -337,7 +337,10 @@
           const bpct = b.total_parts > 0 ? Math.min(100, (b.done_parts / b.total_parts) * 100) : 0;
           const cntTxt = b.total_parts > 0 ? `${b.done_parts}/${b.total_parts} parts` : `${b.done_parts} built · BOM drafting`;
           const cls = activeBomId === b.parent_id ? "bom-chip active" : "bom-chip";
-          return `<button type="button" class="${cls}" data-bom="${esc(b.parent_id)}"><span>${esc(b.parent_title)}: <strong>${esc(cntTxt)}</strong></span><span class="bom-mini-bar"><span class="bom-mini-fill" style="width:${bpct.toFixed(1)}%"></span></span></button>`;
+          const asmBtn = b.parent_id === "mta-r211a-subway-car"
+            ? `<a href="assembly.html?name=r211a" class="bom-chip" style="border-color:rgba(246,196,69,0.55);color:#f6c445;text-decoration:none;font-weight:700;" title="Open live on-demand streaming 3D assembly built from 176 atomic R211A parts">🚇 View Assembled R211A (Live Stream)</a>`
+            : "";
+          return `<button type="button" class="${cls}" data-bom="${esc(b.parent_id)}"><span>${esc(b.parent_title)}: <strong>${esc(cntTxt)}</strong></span><span class="bom-mini-bar"><span class="bom-mini-fill" style="width:${bpct.toFixed(1)}%"></span></span></button>${asmBtn}`;
         }).join("");
       }
 

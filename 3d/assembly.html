@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>generic.tech · Live On-Demand 3D Assembly Streaming Viewer</title>
+<style>
+  :root {
+    --bg: #0c0f15; --panel: rgba(16, 21, 30, 0.90); --border: rgba(255,255,255,0.12);
+    --text: #eef2f8; --muted: #98a6ba; --accent: #f6c445; --teal: #4de2c8; --danger: #ff7b7b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; overflow: hidden; }
+  canvas#gl { display: block; width: 100vw; height: 100dvh; }
+  header, footer {
+    position: fixed; left: 12px; right: 12px; display: flex; gap: 8px;
+    flex-wrap: wrap; align-items: center; pointer-events: none; z-index: 20;
+  }
+  header { top: 12px; }
+  footer { bottom: 12px; justify-content: space-between; }
+  .group {
+    display: flex; gap: 5px; align-items: center; flex-wrap: wrap; padding: 5px 8px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; backdrop-filter: blur(12px); pointer-events: auto;
+  }
+  .brand { font-weight: 800; letter-spacing: 0.03em; padding: 2px 6px; color: var(--accent); font-size: 12.5px; }
+  .title-tag { color: #d5e0ee; font-size: 12.5px; font-weight: 600; padding: 0 4px; }
+  button, a.btn {
+    background: transparent; color: #dce4ec; border: 1px solid transparent;
+    border-radius: 7px; padding: 5px 9px; font: inherit; font-size: 12px; cursor: pointer; text-decoration: none;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  button:hover, a.btn:hover { background: rgba(255,255,255,0.09); }
+  button.active, button[aria-pressed="true"] {
+    background: var(--accent); color: #111318; font-weight: 700;
+  }
+  button.teal-on[aria-pressed="true"] {
+    background: var(--teal); color: #0a1f1c; font-weight: 700;
+  }
+  .sidebar {
+    position: fixed; left: 12px; top: 68px; bottom: 56px; width: 292px; z-index: 18;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    backdrop-filter: blur(12px); display: flex; flex-direction: column; overflow: hidden;
+    pointer-events: auto;
+  }
+  .sidebar.collapsed { display: none; }
+  .sb-head {
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .sb-head h2 { margin: 0; font-size: 12.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--teal); }
+  .sb-scroll { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .sub-card {
+    background: rgba(255,255,255,0.035); border: 1px solid var(--border);
+    border-radius: 9px; padding: 8px 10px;
+  }
+  .sub-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sub-top label { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12.5px; cursor: pointer; flex: 1; }
+  .sub-top input[type="checkbox"] { accent-color: var(--teal); width: 15px; height: 15px; cursor: pointer; }
+  .sub-meta { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
+  .sub-bar { height: 4px; background: rgba(255,255,255,0.08); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+  .sub-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--accent)); width: 0%; transition: width 0.25s ease; }
+  .sub-note { font-size: 11px; color: var(--muted); line-height: 1.45; padding: 6px 8px; background: rgba(77,226,200,0.06); border: 1px solid rgba(77,226,200,0.18); border-radius: 8px; }
+  .inspector {
+    position: fixed; right: 12px; top: 68px; width: 290px; z-index: 18;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    backdrop-filter: blur(12px); padding: 12px; display: none; pointer-events: auto;
+  }
+  .inspector.visible { display: block; }
+  .inspector h3 { margin: 0 0 6px; font-size: 14px; color: var(--text); }
+  .inspector .meta { font-size: 11.5px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+  .inspector .pill { display: inline-block; font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(246,196,69,0.12); border: 1px solid rgba(246,196,69,0.3); padding: 2px 7px; border-radius: 999px; margin-bottom: 8px; }
+  .inspector .acts { display: flex; gap: 6px; }
+  .inspector .acts a { flex: 1; text-align: center; padding: 7px 8px; border-radius: 7px; font-weight: 700; font-size: 12px; text-decoration: none; }
+  .inspector .acts a.pri { background: var(--accent); color: #111318; }
+  .inspector .acts a.sec { background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border); }
+  output {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 11px; font: 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #d7e1ea; pointer-events: auto;
+  }
+  @media (max-width: 860px) {
+    .sidebar { width: min(280px, calc(100vw - 24px)); max-height: 46vh; bottom: auto; }
+    .inspector { top: auto; bottom: 56px; width: min(290px, calc(100vw - 24px)); }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<header>
+  <div class="group">
+    <span class="brand">generic.tech · 3D</span>
+    <span class="title-tag" id="asm-title">On-Demand Atomic Assembly</span>
+    <a class="btn" href="index.html">← All Assets</a>
+  </div>
+  <div class="group" id="cam-bar" role="toolbar" aria-label="Camera Presets">
+    <button data-cam="front34" class="active">Front 3/4</button>
+    <button data-cam="side">Side</button>
+    <button data-cam="cutaway">Cutaway Iso</button>
+    <button data-cam="interior">Interior Aisle</button>
+    <button data-cam="cab">Motorman Cab</button>
+    <button data-cam="bogie">Front Bogie</button>
+  </div>
+  <div class="group">
+    <button id="btn-cutaway" class="teal-on" aria-pressed="false" title="Hide roof &amp; near exterior wall to inspect interior">Cutaway Roof/Wall</button>
+    <button id="btn-stream-all" title="Stream all 5 subsystems (176 live atomic GLBs)">Load All Subsystems</button>
+    <button id="btn-pause" aria-pressed="false" title="Pause or resume background GLB streaming">Pause Stream</button>
+    <button id="btn-sidebar" aria-pressed="true" title="Toggle subsystems panel">Subsystems</button>
+  </div>
+</header>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <h2>Live Atomic Subsystems</h2>
+    <span id="sb-summary" style="font-size:11px;color:var(--muted);">—</span>
+  </div>
+  <div class="sb-scroll">
+    <div class="sub-note">
+      Pulls the actual live atomic <code>.glb</code> assets directly from private Supabase Storage on demand. Repeated bays/sides share one GPU geometry buffer. Unchecking a subsystem frees its GPU memory immediately. Click any part to inspect or open its audit.
+    </div>
+    <div id="subsystem-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</aside>
+
+<aside class="inspector" id="inspector">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+    <span style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.05em;color:var(--teal);font-weight:700;">Selected Atomic Part</span>
+    <button id="btn-close-insp" style="padding:2px 6px;font-size:11px;">✕</button>
+  </div>
+  <h3 id="insp-title">—</h3>
+  <div id="insp-badge" class="pill" style="display:none;"></div>
+  <div id="insp-meta" class="meta">—</div>
+  <div class="acts">
+    <a id="insp-viewer" class="pri" href="#" target="_blank" rel="noopener">Open 3D Viewer</a>
+    <a id="insp-audit" class="sec" href="#" target="_blank" rel="noopener">Audit</a>
+  </div>
+</aside>
+
+<footer>
+  <output id="status">Authenticating…</output>
+  <output id="telemetry">0 / 0 atomic GLBs · 0 instances · 0.0 MB streamed</output>
+</footer>
+
+<script src="auth.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from './vendor/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from './vendor/examples/jsm/environments/RoomEnvironment.js';
+
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const asmName = (params.get('name') || 'r211a').trim();
+
+// Renderer & Scene
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.localClippingEnabled = true;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x131820);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.92;
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.03, 180);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+
+// Clean neutral studio floor & subtle rail guide lines at Y = 0
+const floorMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(50, 50),
+  new THREE.MeshStandardMaterial({ color: 0x1b212c, roughness: 0.92, metalness: 0.0 })
+);
+floorMesh.rotation.x = -Math.PI / 2;
+floorMesh.position.y = -0.002;
+scene.add(floorMesh);
+
+const grid = new THREE.GridHelper(32, 32, 0x2f3b52, 0x202838);
+grid.position.y = -0.001;
+scene.add(grid);
+
+const keyLight = new THREE.DirectionalLight(0xfff7ec, 2.0);
+keyLight.position.set(14, 18, 16);
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0xcfe0ff, 0.85);
+fillLight.position.set(-14, 10, -10);
+scene.add(fillLight);
+
+// Root group shifted by +9.1 m in Three.js Z so the 18.2m car sits centered at Z=0
+// Blender (x, y, z) -> Three.js (x, z, -y). Front nose at Blender Y=0 -> Three Z=+9.1; Rear Y=18.2 -> Three Z=-9.1
+const CAR_HALF_LEN = 9.1;
+const assemblyRoot = new THREE.Group();
+assemblyRoot.position.set(0, 0, CAR_HALF_LEN);
+scene.add(assemblyRoot);
+
+// Change-of-basis matrix C: Blender Z-up -> glTF/Three Y-up: (x, y, z) -> (x, z, -y)
+const C = new THREE.Matrix4().set(
+  1, 0, 0, 0,
+  0, 0, 1, 0,
+  0,-1, 0, 0,
+  0, 0, 0, 1
+);
+const Cinv = new THREE.Matrix4().set(
+  1, 0, 0, 0,
+  0, 0,-1, 0,
+  0, 1, 0, 0,
+  0, 0, 0, 1
+);
+
+function blenderToThreeMatrix(rows) {
+  const Mb = new THREE.Matrix4().set(
+    rows[0][0], rows[0][1], rows[0][2], rows[0][3],
+    rows[1][0], rows[1][1], rows[1][2], rows[1][3],
+    rows[2][0], rows[2][1], rows[2][2], rows[2][3],
+    rows[3][0], rows[3][1], rows[3][2], rows[3][3]
+  );
+  // M_three = C * Mb * C^-1
+  return new THREE.Matrix4().multiplyMatrices(C, Mb).multiply(Cinv);
+}
+
+function buildWorldClipPlanes(clipSpec, rows) {
+  if (!Array.isArray(clipSpec) || clipSpec.length === 0) return null;
+  const Mb = new THREE.Matrix4().set(
+    rows[0][0], rows[0][1], rows[0][2], rows[0][3],
+    rows[1][0], rows[1][1], rows[1][2], rows[1][3],
+    rows[2][0], rows[2][1], rows[2][2], rows[2][3],
+    rows[3][0], rows[3][1], rows[3][2], rows[3][3]
+  );
+  // Transform local Blender point -> final Three.js world point: T_center * C * Mb
+  const Tcenter = new THREE.Matrix4().makeTranslation(0, 0, CAR_HALF_LEN);
+  const MlocalB_to_worldT = new THREE.Matrix4().multiplyMatrices(Tcenter, C).multiply(Mb);
+  const planes = [];
+  for (const [ax, lo, hi] of clipSpec) {
+    const nLo = new THREE.Vector3(ax === 'x' ? 1 : 0, ax === 'y' ? 1 : 0, ax === 'z' ? 1 : 0);
+    const pLo = new THREE.Plane(nLo, -lo / 1000.0).applyMatrix4(MlocalB_to_worldT);
+    const nHi = nLo.clone().negate();
+    const pHi = new THREE.Plane(nHi, hi / 1000.0).applyMatrix4(MlocalB_to_worldT);
+    planes.push(pLo, pHi);
+  }
+  return planes;
+}
+
+// State
+let manifest = null;
+const loader = new GLTFLoader();
+const subEnabled = {};      // subsystemId -> bool
+const subGroups = {};       // subsystemId -> THREE.Group
+const loadedParts = new Map(); // slug -> { part, rootGroup, gltf, bytes, instances }
+const inFlight = new Set();    // slug
+const failedParts = new Set();
+let streamPaused = false;
+let cutawayOn = false;
+let streamedBytes = 0;
+const MAX_CONCURRENT = 4;
+
+// Camera presets in Three.js world coordinates (centered at Z=0, Y=0 rail top, front nose at +Z=+9.1)
+const CAM_PRESETS = {
+  front34: { pos: [9.5, 4.1, 14.8], target: [0.0, 1.85, 1.2], ensure: ['front_end_nose', 'exterior_body_doors', 'underbody_trucks'], cutaway: false },
+  side:    { pos: [17.5, 2.1, 0.0], target: [0.0, 1.85, 0.0], ensure: ['front_end_nose', 'exterior_body_doors', 'underbody_trucks'], cutaway: false },
+  cutaway: { pos: [9.8, 6.8, 10.6], target: [0.0, 1.9, 0.2], ensure: ['front_end_nose', 'exterior_body_doors', 'passenger_interior', 'motorman_cab'], cutaway: true },
+  interior:{ pos: [0.0, 2.35, 6.2], target: [0.0, 2.10, -5.5], ensure: ['passenger_interior', 'exterior_body_doors'], cutaway: false },
+  cab:     { pos: [0.15, 2.55, 7.25], target: [0.45, 2.12, 8.75], ensure: ['motorman_cab', 'front_end_nose'], cutaway: false },
+  bogie:   { pos: [3.6, 1.05, 8.2], target: [0.0, 0.65, 6.05], ensure: ['underbody_trucks', 'front_end_nose'], cutaway: false },
+};
+
+function applyCamera(key) {
+  const p = CAM_PRESETS[key];
+  if (!p) return;
+  camera.position.set(...p.pos);
+  controls.target.set(...p.target);
+  controls.update();
+  document.querySelectorAll('#cam-bar button').forEach(b => b.classList.toggle('active', b.dataset.cam === key));
+  if (typeof p.cutaway === 'boolean') setCutaway(p.cutaway);
+  if (p.ensure && manifest) {
+    let changed = false;
+    for (const sid of p.ensure) {
+      if (!subEnabled[sid]) {
+        subEnabled[sid] = true;
+        changed = true;
+      }
+    }
+    if (changed) {
+      syncCheckboxes();
+      pumpQueue();
+    }
+  }
+}
+
+function isRoofOrNearWall(part, inst) {
+  const s = (part.slug || '').toLowerCase();
+  if (part.subsystem === 'exterior_body_doors') {
+    if (s.includes('roof') || s.includes('hvac') || s.includes('cove') || s.includes('drip') || s.includes('antenna')) return true;
+    // Also hide +X side exterior panels (near side for Front 3/4 & Cutaway Iso camera at X=+9.8)
+    const tx = inst.matrix_world[0][3];
+    if (tx > 0.65) return true;
+  }
+  return false;
+}
+
+function setCutaway(on) {
+  cutawayOn = !!on;
+  $('btn-cutaway').setAttribute('aria-pressed', String(cutawayOn));
+  for (const rec of loadedParts.values()) {
+    for (const obj of rec.instanceObjs) {
+      if (obj.userData.cutawayHide) {
+        obj.visible = !cutawayOn;
+      }
+    }
+  }
+}
+
+function disposeObject3D(root) {
+  const geos = new Set();
+  const mats = new Set();
+  root.traverse(obj => {
+    if (obj.isMesh) {
+      if (obj.geometry) geos.add(obj.geometry);
+      const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
+      ms.forEach(m => { if (m) mats.add(m); });
+    }
+  });
+  geos.forEach(g => g.dispose());
+  mats.forEach(m => {
+    for (const k of Object.keys(m)) {
+      const v = m[k];
+      if (v && v.isTexture) v.dispose();
+    }
+    m.dispose();
+  });
+}
+
+function unloadSubsystem(sid) {
+  const grp = subGroups[sid];
+  if (!grp) return;
+  for (const [slug, rec] of Array.from(loadedParts.entries())) {
+    if (rec.part.subsystem === sid) {
+      grp.remove(rec.rootGroup);
+      disposeObject3D(rec.rootGroup);
+      streamedBytes = Math.max(0, streamedBytes - (rec.part.glb_bytes || 0));
+      loadedParts.delete(slug);
+    }
+  }
+  updateUI();
+}
+
+function instantiatePart(part, gltf) {
+  const partGroup = new THREE.Group();
+  partGroup.name = part.slug;
+  const instanceObjs = [];
+
+  // Shared template meshes inside gltf.scene
+  const baseScene = gltf.scene;
+  for (let idx = 0; idx < part.instances.length; idx++) {
+    const inst = part.instances[idx];
+    if (inst.hidden_in_renders) continue;
+    const Mthree = blenderToThreeMatrix(inst.matrix_world);
+    const clipPlanes = buildWorldClipPlanes(inst.clip_mm_own_frame, inst.matrix_world);
+
+    // Clone scene hierarchy cheaply (Three.js clone() shares geometry & material references by default!)
+    const clone = baseScene.clone(true);
+    clone.matrixAutoUpdate = false;
+    clone.matrix.copy(Mthree);
+    clone.updateMatrixWorld(true);
+
+    const hideCut = isRoofOrNearWall(part, inst);
+    clone.userData = { part, instanceIndex: idx, cutawayHide: hideCut };
+    if (cutawayOn && hideCut) clone.visible = false;
+
+    clone.traverse(node => {
+      if (node.isMesh) {
+        node.userData.part = part;
+        node.userData.instanceIndex = idx;
+        if (clipPlanes) {
+          // Only clone material when per-instance clipping planes are required
+          if (Array.isArray(node.material)) {
+            node.material = node.material.map(m => { const c = m.clone(); c.clippingPlanes = clipPlanes; return c; });
+          } else if (node.material) {
+            const c = node.material.clone();
+            c.clippingPlanes = clipPlanes;
+            node.material = c;
+          }
+        }
+      }
+    });
+    partGroup.add(clone);
+    instanceObjs.push(clone);
+  }
+  return { partGroup, instanceObjs };
+}
+
+function pumpQueue() {
+  if (!manifest || streamPaused) {
+    updateUI();
+    return;
+  }
+  while (inFlight.size < MAX_CONCURRENT) {
+    // Pick next enabled, unloaded, non-failed part
+    const next = manifest.parts.find(p =>
+      subEnabled[p.subsystem] &&
+      p.model_url &&
+      !loadedParts.has(p.slug) &&
+      !inFlight.has(p.slug) &&
+      !failedParts.has(p.slug)
+    );
+    if (!next) break;
+    fetchPart(next);
+  }
+  updateUI();
+}
+
+function fetchPart(part) {
+  inFlight.add(part.slug);
+  updateUI();
+  loader.load(
+    part.model_url,
+    (gltf) => {
+      inFlight.delete(part.slug);
+      // If user unchecked subsystem while in flight, dispose immediately
+      if (!subEnabled[part.subsystem]) {
+        disposeObject3D(gltf.scene);
+        pumpQueue();
+        return;
+      }
+      const { partGroup, instanceObjs } = instantiatePart(part, gltf);
+      subGroups[part.subsystem].add(partGroup);
+      loadedParts.set(part.slug, { part, rootGroup: partGroup, instanceObjs });
+      streamedBytes += (part.glb_bytes || 0);
+      pumpQueue();
+    },
+    undefined,
+    (err) => {
+      console.warn('Failed to stream', part.slug, err);
+      inFlight.delete(part.slug);
+      failedParts.add(part.slug);
+      pumpQueue();
+    }
+  );
+}
+
+function syncCheckboxes() {
+  document.querySelectorAll('.sub-chk').forEach(el => {
+    el.checked = !!subEnabled[el.dataset.sub];
+  });
+}
+
+function updateUI() {
+  if (!manifest) return;
+  let loadedInst = 0;
+  for (const rec of loadedParts.values()) loadedInst += rec.instanceObjs.length;
+  const mb = (streamedBytes / 1e6).toFixed(1);
+  const totalParts = manifest.parts.length;
+  const enabledParts = manifest.parts.filter(p => subEnabled[p.subsystem]).length;
+
+  $('telemetry').textContent = `${loadedParts.size} / ${totalParts} atomic GLBs · ${loadedInst} / ${manifest.total_instances} instances · ${mb} MB streamed`;
+  $('sb-summary').textContent = `${loadedParts.size}/${totalParts} loaded`;
+
+  if (streamPaused) {
+    $('status').textContent = `Streaming paused (${loadedParts.size} / ${enabledParts} selected parts loaded)`;
+  } else if (inFlight.size > 0) {
+    $('status').textContent = `Streaming ${inFlight.size} live atomic GLBs on demand (${loadedParts.size}/${enabledParts} selected)…`;
+  } else if (loadedParts.size >= enabledParts) {
+    $('status').textContent = `Ready · ${loadedParts.size} live atomic parts (${loadedInst} instances) rendered in WebGL`;
+  }
+
+  for (const sub of manifest.subsystems) {
+    const subParts = manifest.parts.filter(p => p.subsystem === sub.id);
+    const done = subParts.filter(p => loadedParts.has(p.slug)).length;
+    const totalMb = (subParts.reduce((a, b) => a + (b.glb_bytes || 0), 0) / 1e6).toFixed(0);
+    const metaEl = document.querySelector(`[data-sub-meta="${sub.id}"]`);
+    const fillEl = document.querySelector(`[data-sub-fill="${sub.id}"]`);
+    if (metaEl) metaEl.textContent = `${done}/${subParts.length} GLBs · ${totalMb} MB`;
+    if (fillEl) fillEl.style.width = `${subParts.length ? (done / subParts.length * 100) : 0}%`;
+  }
+}
+
+function renderSidebar() {
+  const list = $('subsystem-list');
+  list.innerHTML = '';
+  for (const sub of manifest.subsystems) {
+    const subParts = manifest.parts.filter(p => p.subsystem === sub.id);
+    const totalInst = subParts.reduce((a, b) => a + (b.instance_count || 0), 0);
+    const totalMb = (subParts.reduce((a, b) => a + (b.glb_bytes || 0), 0) / 1e6).toFixed(0);
+    const card = document.createElement('div');
+    card.className = 'sub-card';
+    card.innerHTML = `
+      <div class="sub-top">
+        <label>
+          <input class="sub-chk" type="checkbox" data-sub="${sub.id}" ${subEnabled[sub.id] ? 'checked' : ''} />
+          <span>${sub.label}</span>
+        </label>
+        <span style="font-size:11px;color:var(--muted);">${totalInst} inst</span>
+      </div>
+      <div class="sub-meta">
+        <span data-sub-meta="${sub.id}">0/${subParts.length} GLBs · ${totalMb} MB</span>
+      </div>
+      <div class="sub-bar"><div class="sub-fill" data-sub-fill="${sub.id}"></div></div>
+    `;
+    list.appendChild(card);
+  }
+  list.addEventListener('change', (e) => {
+    const chk = e.target.closest('.sub-chk');
+    if (!chk) return;
+    const sid = chk.dataset.sub;
+    subEnabled[sid] = chk.checked;
+    if (!chk.checked) {
+      unloadSubsystem(sid);
+    } else {
+      pumpQueue();
+    }
+  });
+}
+
+// Raycast click to inspect any live atomic part
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downXY = [0, 0];
+canvas.addEventListener('pointerdown', e => { downXY = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 5) return;
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(assemblyRoot.children, true);
+  const hit = hits.find(h => h.object && h.object.visible && h.object.userData && h.object.userData.part);
+  if (!hit) return;
+  const p = hit.object.userData.part;
+  $('insp-title').textContent = p.title || p.slug;
+  if (p.badge) {
+    $('insp-badge').textContent = p.badge;
+    $('insp-badge').style.display = 'inline-block';
+  } else {
+    $('insp-badge').style.display = 'none';
+  }
+  const mb = ((p.glb_bytes || 0) / 1e6).toFixed(2);
+  $('insp-meta').innerHTML = `BOM #${p.bom_order || '?'} · Subsystem: <strong>${p.subsystem}</strong><br>${(p.triangles || 0).toLocaleString()} tris/part · ${p.instance_count} placed instances · ${mb} MB GLB<br><code>${p.slug}</code>`;
+  $('insp-viewer').href = `viewer.html?slug=${encodeURIComponent(p.slug)}&title=${encodeURIComponent(p.viewer_title || p.title || p.slug)}`;
+  $('insp-audit').href = `audit.html?slug=${encodeURIComponent(p.slug)}`;
+  $('inspector').classList.add('visible');
+});
+
+$('btn-close-insp').addEventListener('click', () => $('inspector').classList.remove('visible'));
+$('cam-bar').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cam]');
+  if (b) applyCamera(b.dataset.cam);
+});
+$('btn-cutaway').addEventListener('click', () => setCutaway(!cutawayOn));
+$('btn-stream-all').addEventListener('click', () => {
+  if (!manifest) return;
+  for (const s of manifest.subsystems) subEnabled[s.id] = true;
+  streamPaused = false;
+  $('btn-pause').setAttribute('aria-pressed', 'false');
+  $('btn-pause').textContent = 'Pause Stream';
+  syncCheckboxes();
+  pumpQueue();
+});
+$('btn-pause').addEventListener('click', () => {
+  streamPaused = !streamPaused;
+  $('btn-pause').setAttribute('aria-pressed', String(streamPaused));
+  $('btn-pause').textContent = streamPaused ? 'Resume Stream' : 'Pause Stream';
+  if (!streamPaused) pumpQueue();
+  else updateUI();
+});
+$('btn-sidebar').addEventListener('click', () => {
+  const open = $('sidebar').classList.toggle('collapsed');
+  $('btn-sidebar').setAttribute('aria-pressed', String(!open));
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+async function init() {
+  $('status').textContent = `Loading signed assembly manifest (${asmName})…`;
+  try {
+    manifest = await window.ShowcaseAuth.apiFetch(
+      `/api/assembly/${encodeURIComponent(asmName)}`,
+      { method: 'GET' },
+      (msg) => { $('status').textContent = msg; }
+    );
+    $('asm-title').textContent = manifest.title || 'Live Atomic Assembly';
+    for (const s of manifest.subsystems) {
+      subEnabled[s.id] = !!s.default_on;
+      const g = new THREE.Group();
+      g.name = s.id;
+      assemblyRoot.add(g);
+      subGroups[s.id] = g;
+    }
+    renderSidebar();
+    applyCamera('front34');
+    pumpQueue();
+  } catch (err) {
+    if (err && err.status === 401) {
+      window.ShowcaseAuth.showLoginGate(() => init());
+      return;
+    }
+    $('status').textContent = `Error: ${err.message || err}`;
+  }
+}
+
+window.ShowcaseAuth.requireAuth(() => init());
+</script>
+</body>
+</html>
